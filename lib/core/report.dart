@@ -41,6 +41,89 @@ class BatteryInfo {
   );
 }
 
+/// Build 7: how the device is doing right now, read on the device
+/// itself. Anything it can't read is left out.
+class DiskHealth {
+  const DiskHealth(this.name, {this.status, this.wearPercent, this.tempC});
+  final String name;
+
+  /// Healthy | Warning | Unhealthy (as the OS reports it)
+  final String? status;
+  final int? wearPercent;
+  final int? tempC;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'status': ?status,
+    'wearPercent': ?wearPercent,
+    'tempC': ?tempC,
+  };
+
+  static DiskHealth fromJson(Map<String, Object?> j) => DiskHealth(
+    '${j['name'] ?? ''}',
+    status: j['status'] is String ? j['status'] as String : null,
+    wearPercent: _int(j['wearPercent']),
+    tempC: _int(j['tempC']),
+  );
+}
+
+class HealthInfo {
+  const HealthInfo({
+    this.cpuTempC,
+    this.gpuTempC,
+    this.batteryTempC,
+    this.cpuLoadPercent,
+    this.ramFreeMb,
+    this.uptimeMin,
+    this.batteryCycles,
+    this.disks = const [],
+  });
+  final int? cpuTempC;
+  final int? gpuTempC;
+  final int? batteryTempC;
+  final int? cpuLoadPercent;
+  final int? ramFreeMb;
+  final int? uptimeMin;
+  final int? batteryCycles;
+  final List<DiskHealth> disks;
+
+  bool get isEmpty =>
+      cpuTempC == null &&
+      gpuTempC == null &&
+      batteryTempC == null &&
+      cpuLoadPercent == null &&
+      ramFreeMb == null &&
+      uptimeMin == null &&
+      batteryCycles == null &&
+      disks.isEmpty;
+
+  Map<String, Object?> toJson() => {
+    'cpuTempC': ?cpuTempC,
+    'gpuTempC': ?gpuTempC,
+    'batteryTempC': ?batteryTempC,
+    'cpuLoadPercent': ?cpuLoadPercent,
+    'ramFreeMb': ?ramFreeMb,
+    'uptimeMin': ?uptimeMin,
+    'batteryCycles': ?batteryCycles,
+    if (disks.isNotEmpty) 'disks': [for (final d in disks) d.toJson()],
+  };
+
+  static HealthInfo fromJson(Map<String, Object?> j) => HealthInfo(
+    cpuTempC: _int(j['cpuTempC']),
+    gpuTempC: _int(j['gpuTempC']),
+    batteryTempC: _int(j['batteryTempC']),
+    cpuLoadPercent: _int(j['cpuLoadPercent']),
+    ramFreeMb: _int(j['ramFreeMb']),
+    uptimeMin: _int(j['uptimeMin']),
+    batteryCycles: _int(j['batteryCycles']),
+    disks: [
+      if (j['disks'] case final List l)
+        for (final e in l)
+          if (e is Map) DiskHealth.fromJson(e.cast()),
+    ],
+  );
+}
+
 class AppInfo {
   const AppInfo(this.name, [this.version]);
   final String name;
@@ -119,6 +202,7 @@ class DeviceReport {
     this.ramMb,
     this.storage = const [],
     this.battery,
+    this.health,
     this.apps = const [],
     this.games = const [],
     this.roms = const [],
@@ -138,6 +222,7 @@ class DeviceReport {
   final int? ramMb;
   final List<StorageInfo> storage;
   final BatteryInfo? battery;
+  final HealthInfo? health;
   final List<AppInfo> apps;
   final List<GameInfo> games;
   final List<RomFolder> roms;
@@ -156,6 +241,7 @@ class DeviceReport {
     'ramMb': ?ramMb,
     'storage': [for (final s in storage) s.toJson()],
     'battery': ?battery?.toJson(),
+    if (health != null && !health!.isEmpty) 'health': health!.toJson(),
     'apps': [for (final a in apps) a.toJson()],
     'games': [for (final g in games) g.toJson()],
     'roms': [for (final r in roms) r.toJson()],
@@ -183,6 +269,9 @@ class DeviceReport {
       storage: [for (final s in list('storage')) StorageInfo.fromJson(s)],
       battery: j['battery'] is Map
           ? BatteryInfo.fromJson((j['battery'] as Map).cast())
+          : null,
+      health: j['health'] is Map
+          ? HealthInfo.fromJson((j['health'] as Map).cast())
           : null,
       apps: [for (final a in list('apps')) AppInfo.fromJson(a)],
       games: [for (final g in list('games')) GameInfo.fromJson(g)],

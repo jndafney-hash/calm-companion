@@ -65,3 +65,15 @@ List<StorageInfo> parseDf(String text) {
   }
   return out;
 }
+
+/// `MemAvailable` in /proc/meminfo, in MB.
+int? memAvailableMb(String meminfo) {
+  final m = RegExp(r'MemAvailable:\s+(\d+)\s*kB').firstMatch(meminfo);
+  return m == null ? null : (int.parse(m.group(1)!) / 1024).round();
+}
+
+/// /proc/uptime ("12345.67 ...") in whole minutes.
+int? uptimeMinutes(String text) {
+  final s = double.tryParse(text.trim().split(RegExp(r'\s+')).first);
+  return s == null ? null : s ~/ 60;
+}

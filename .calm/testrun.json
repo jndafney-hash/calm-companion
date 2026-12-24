@@ -1,6 +1,20 @@
 {
-  "rev": 6,
+  "rev": 7,
   "cases": [
+    {
+      "id": "cc-device-health",
+      "build": 7,
+      "added": "2026-12-24",
+      "area": "Report",
+      "priority": 1,
+      "title": "cc sends device health",
+      "why": "See how the handheld is doing from Calm Tasks",
+      "steps": [
+        "Update cc and press Refresh",
+        "Open the device in Calm Tasks \u203a Gaming"
+      ],
+      "expect": "Temperatures, free RAM, uptime, battery cycles and disk health show (whatever Windows gives)"
+    },
     {
       "id": "c-winhanced-games",
       "build": 6,

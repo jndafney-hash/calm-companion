@@ -49,6 +49,7 @@ Future<DeviceReport> collectReport(
     ramMb: base.ramMb,
     storage: base.storage,
     battery: base.battery,
+    health: base.health,
     apps: base.apps,
     games: games,
     roms: roms,
@@ -62,6 +63,7 @@ class _Base {
   int? ramMb;
   List<StorageInfo> storage = const [];
   BatteryInfo? battery;
+  HealthInfo? health;
   List<AppInfo> apps = const [];
 }
 
@@ -102,6 +104,7 @@ Future<_Base> _linux() async {
   b.ramMb = memTotalMb(await _read('/proc/meminfo') ?? '');
   b.storage = parseDf(await _run('df', ['-kP']) ?? '');
   b.battery = await _linuxBattery();
+  b.health = await _linuxHealth();
   b.apps = await _linuxApps();
   return b;
 }
@@ -133,6 +136,49 @@ Future<BatteryInfo?> _linuxBattery() async {
     }
   } catch (_) {}
   return null;
+}
+
+/// Temperatures from hwmon (CPU: k10temp/coretemp/acpitz; GPU: amdgpu),
+/// free memory, uptime, battery cycles.
+Future<HealthInfo> _linuxHealth() async {
+  int? cpu, gpu, cycles;
+  try {
+    final dir = Directory('/sys/class/hwmon');
+    if (await dir.exists()) {
+      await for (final e in dir.list()) {
+        final name = await _read('${e.path}/name') ?? '';
+        final t = int.tryParse(await _read('${e.path}/temp1_input') ?? '');
+        if (t == null) continue;
+        final c = (t / 1000).round();
+        if (name == 'amdgpu' || name == 'nouveau') {
+          gpu ??= c;
+        } else if (const [
+          'k10temp',
+          'coretemp',
+          'zenpower',
+          'acpitz',
+        ].contains(name)) {
+          cpu ??= c;
+        }
+      }
+    }
+    final ps = Directory('/sys/class/power_supply');
+    if (await ps.exists()) {
+      await for (final e in ps.list()) {
+        if (await _read('${e.path}/type') != 'Battery') continue;
+        cycles = int.tryParse(await _read('${e.path}/cycle_count') ?? '');
+        break;
+      }
+    }
+  } catch (_) {}
+  final mem = await _read('/proc/meminfo') ?? '';
+  return HealthInfo(
+    cpuTempC: cpu,
+    gpuTempC: gpu,
+    ramFreeMb: memAvailableMb(mem),
+    uptimeMin: uptimeMinutes(await _read('/proc/uptime') ?? ''),
+    batteryCycles: cycles == 0 ? null : cycles,
+  );
 }
 
 /// Flatpaks (how SteamOS installs apps) plus a few known AppImages.
@@ -189,6 +235,17 @@ Future<_Base> _android() async {
     await _read('/sys/class/power_supply/battery/capacity') ?? '',
   );
   final status = await _read('/sys/class/power_supply/battery/status');
+  final bt = int.tryParse(
+    await _read('/sys/class/power_supply/battery/temp') ?? '',
+  );
+  b.health = HealthInfo(
+    batteryTempC: bt == null ? null : (bt / 10).round(),
+    ramFreeMb: memAvailableMb(await _read('/proc/meminfo') ?? ''),
+    uptimeMin: uptimeMinutes(await _read('/proc/uptime') ?? ''),
+    batteryCycles: int.tryParse(
+      await _read('/sys/class/power_supply/battery/cycle_count') ?? '',
+    ),
+  );
   if (level != null) {
     b.battery = BatteryInfo(
       percent: level,
@@ -198,6 +255,31 @@ Future<_Base> _android() async {
     );
   }
   return b;
+}
+
+/// The `health` part of the Windows script's JSON. Pure, tested.
+HealthInfo parseWinHealth(Map<String, Object?> h) {
+  int? n(Object? v) => v is num ? v.round() : null;
+  final disks = h['disks'];
+  return HealthInfo(
+    cpuTempC: n(h['cpuTemp']),
+    cpuLoadPercent: n(h['load']),
+    ramFreeMb: n(h['ramFreeMb']),
+    uptimeMin: n(h['uptimeMin']),
+    batteryCycles: n(h['cycles']) == 0 ? null : n(h['cycles']),
+    disks: [
+      for (final d in disks is List ? disks : [disks])
+        if (d is Map && d['name'] is String)
+          DiskHealth(
+            (d['name'] as String).trim(),
+            status: d['status'] is String && (d['status'] as String).isNotEmpty
+                ? d['status'] as String
+                : null,
+            wearPercent: n(d['wear']),
+            tempC: n(d['temp']) == 0 ? null : n(d['temp']),
+          ),
+    ],
+  );
 }
 
 /// One PowerShell call returning JSON: OS, model, CPU, RAM, disks, battery.
@@ -210,8 +292,14 @@ $disks=@(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Objec
 $bat=Get-CimInstance Win32_Battery | Select-Object -First 1
 $full=(Get-CimInstance -Namespace root\wmi -ClassName BatteryFullChargedCapacity | Select-Object -First 1).FullChargedCapacity
 $design=(Get-CimInstance -Namespace root\wmi -ClassName BatteryStaticData | Select-Object -First 1).DesignedCapacity
+$cyc=(Get-CimInstance -Namespace root\wmi -ClassName BatteryCycleCount | Select-Object -First 1).CycleCount
+$tz=@(Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation | ForEach-Object { [double]$_.HighPrecisionTemperature/10 - 273.15 } | Where-Object { $_ -gt 0 -and $_ -lt 130 })
+$load=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
+$pd=@(Get-PhysicalDisk | ForEach-Object { $r=$_ | Get-StorageReliabilityCounter; @{name=$_.FriendlyName; status="$($_.HealthStatus)"; wear=$r.Wear; temp=$r.Temperature} })
+$up=[int]((Get-Date)-$os.LastBootUpTime).TotalMinutes
+$health=@{cpuTemp=if($tz.Count){($tz | Measure-Object -Maximum).Maximum}else{$null}; load=$load; ramFreeMb=[int64]($os.FreePhysicalMemory/1KB); uptimeMin=$up; cycles=$cyc; disks=$pd}
 $apps=@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -and -not $_.SystemComponent } | ForEach-Object { @{name=$_.DisplayName; version=$_.DisplayVersion} })
-@{os=$os.Caption; osVersion=$os.Version; maker=$cs.Manufacturer; model=$cs.Model; cpu=$cpu; ramMb=[int64]($cs.TotalPhysicalMemory/1MB); storage=$disks; battery=if($bat){@{percent=[int]$bat.EstimatedChargeRemaining; charging=($bat.BatteryStatus -eq 2); full=$full; design=$design}}else{$null}; apps=$apps} | ConvertTo-Json -Depth 4 -Compress
+@{os=$os.Caption; osVersion=$os.Version; maker=$cs.Manufacturer; model=$cs.Model; cpu=$cpu; ramMb=[int64]($cs.TotalPhysicalMemory/1MB); storage=$disks; battery=if($bat){@{percent=[int]$bat.EstimatedChargeRemaining; charging=($bat.BatteryStatus -eq 2); full=$full; design=$design}}else{$null}; health=$health; apps=$apps} | ConvertTo-Json -Depth 5 -Compress
 ''';
 
 Future<_Base> _windows() async {
@@ -257,6 +345,7 @@ Future<_Base> _windows() async {
             : null,
       );
     }
+    if (j['health'] case final Map h) b.health = parseWinHealth(h.cast());
     final apps = j['apps'];
     final names = <String>{};
     b.apps = [

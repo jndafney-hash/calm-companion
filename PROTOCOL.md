@@ -40,6 +40,11 @@ The handheld script serves the same report as a file at
   "ramMb": 32768,
   "storage": [{"mount": "C:", "totalMb": 953000, "freeMb": 410000}],
   "battery": {"percent": 80, "charging": true, "healthPercent": 96},
+  "health": {"cpuTempC": 61, "gpuTempC": 55, "batteryTempC": 31,
+             "cpuLoadPercent": 23, "ramFreeMb": 6120, "uptimeMin": 380,
+             "batteryCycles": 142,
+             "disks": [{"name": "WD PC SN740", "status": "Healthy",
+                        "wearPercent": 3, "tempC": 44}]},
   "apps": [{"name": "RetroArch", "version": "1.19.1"}],
   "games": [{"source": "steam", "id": "1245620", "title": "ELDEN RING",
              "sizeMb": 61000, "installed": true}],
@@ -56,3 +61,9 @@ store linked in it), `id` is that store's id (Epic: `namespace:catalogId`
 from catcache, or the app name from Heroic).
 
 Unknown fields are ignored; missing fields mean "not known".
+
+`health` (build 7, optional; every field optional): read on the device
+itself. Windows: thermal zones, CPU load, free RAM, uptime, battery cycle
+count, each physical disk's health status (+ wear and temperature where
+Windows gives them). Linux/SteamOS: hwmon temperatures, MemAvailable,
+uptime, battery cycles. Android: battery temperature, free RAM, uptime.
