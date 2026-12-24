@@ -34,6 +34,30 @@ Future<void> askFileAccess() async {
   }
 }
 
+/// Android: phone storage and SD cards as Android reports them (build 10).
+Future<List<(String, String, IconData)>> androidVolumes() async {
+  if (!Platform.isAndroid) return const [];
+  try {
+    final l = await _storage.invokeListMethod<Map<Object?, Object?>>('volumes');
+    return [
+      for (final v in l ?? const <Map<Object?, Object?>>[])
+        if (v['path'] case final String p)
+          (
+            (v['removable'] == true ? 'SD card · ' : '') +
+                ((v['name'] as String?) ?? p.split('/').last),
+            p,
+            v['removable'] == true
+                ? Icons.sd_card_rounded
+                : Icons.smartphone_rounded,
+          ),
+    ];
+  } on PlatformException {
+    return const [];
+  } on MissingPluginException {
+    return const [];
+  }
+}
+
 /// Where to start: drives, home, SD cards.
 List<(String, String, IconData)> folderPlaces() {
   final out = <(String, String, IconData)>[];
@@ -149,16 +173,34 @@ class _FolderPickerState extends State<FolderPicker> {
     hasFileAccess().then((v) {
       if (mounted) setState(() => _access = v);
     });
+    _addVolumes();
   }
 
   /// Tests: start inside [path].
   @visibleForTesting
   void debugOpen(String path) => _at = path;
 
-  void _reload() => setState(() {
-    _places = folderPlaces();
-    _found = foundRomFolders(_places);
-  });
+  void _reload() {
+    setState(() {
+      _places = folderPlaces();
+      _found = foundRomFolders(_places);
+    });
+    _addVolumes();
+  }
+
+  // Build 10: Android's own list finds SD cards /storage can't show.
+  Future<void> _addVolumes() async {
+    final v = await androidVolumes();
+    if (!mounted || v.isEmpty) return;
+    setState(() {
+      _places = [
+        ...v,
+        for (final p in _places)
+          if (!v.any((x) => x.$2 == p.$2)) p,
+      ];
+      _found = foundRomFolders(_places);
+    });
+  }
 
   List<Directory> _children(String path) {
     try {

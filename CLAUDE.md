@@ -139,3 +139,10 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
   Windows PowerShell waits for cc to exit, unzips over the app folder,
   restarts; Android FileProvider (`cc_update/` in cache) + installer;
   Linux AppImage replaces `$APPIMAGE`. Only when pressed, never automatic.
+
+## Build 10: SD cards
+
+- Android: `cc/storage` `volumes` (StorageManager.storageVolumes, or the
+  roots of getExternalFilesDirs before Android 11) → `androidVolumes()`;
+  the picker adds them (listing /storage is often refused).
+- SteamOS: /run/media/<card> (newer) and /run/media/deck/<card> (older).

@@ -39,6 +39,34 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    "volumes" -> {
+                        // Build 10: every storage (phone + SD cards) with its
+                        // path and name, straight from Android.
+                        val out = ArrayList<Map<String, Any>>()
+                        val sm = getSystemService(android.os.storage.StorageManager::class.java)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            for (v in sm.storageVolumes) {
+                                val dir = v.directory ?: continue
+                                out.add(mapOf(
+                                    "path" to dir.absolutePath,
+                                    "name" to (v.getDescription(this) ?: dir.name),
+                                    "removable" to v.isRemovable
+                                ))
+                            }
+                        } else {
+                            // Older Android: the app folders tell us the roots.
+                            for (f in getExternalFilesDirs(null)) {
+                                if (f == null) continue
+                                val root = f.absolutePath.substringBefore("/Android/")
+                                out.add(mapOf(
+                                    "path" to root,
+                                    "name" to (if (root.contains("emulated")) "Phone storage" else "SD card"),
+                                    "removable" to !root.contains("emulated")
+                                ))
+                            }
+                        }
+                        result.success(out)
+                    }
                     "installApk" -> {
                         // Only our own update file in the app's cache.
                         val path = call.argument<String>("path") ?: ""
