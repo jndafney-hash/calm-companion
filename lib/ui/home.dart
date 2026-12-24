@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'folder_picker.dart';
+
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/report.dart';
@@ -178,33 +181,9 @@ class HomeScreen extends StatelessWidget {
     },
   );
 
+  // Build 8: a folder browser instead of typing a path.
   Future<void> _addFolder(BuildContext context) async {
-    final c = TextEditingController();
-    final path = await showDialog<String>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Add a ROM folder'),
-        content: TextField(
-          key: const ValueKey('rom-folder-field'),
-          controller: c,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: r'e.g. /run/media/deck/SD/Emulation/roms or E:\ROMs',
-          ),
-          onSubmitted: (v) => Navigator.pop(d, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(d),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(d, c.text),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
+    final path = await pickFolder(context);
     if (path != null) await state.addRomFolder(path);
   }
 
@@ -320,9 +299,48 @@ class _Header extends StatelessWidget {
     );
   }
 
+  // Build 8: pick a name (typing only if you want to).
   Future<void> _rename(BuildContext context) async {
-    final c = TextEditingController(text: state.settings.name);
+    final r = state.lastReport;
+    final ideas = <String>{
+      for (final n in [
+        r?.model ?? '',
+        [r?.maker ?? '', r?.model ?? ''].where((s) => s.isNotEmpty).join(' '),
+        Platform.localHostname,
+        'Gaming PC',
+        'Handheld',
+        'Living room',
+      ])
+        if (n.trim().isNotEmpty && n.trim() != state.settings.name) n.trim(),
+    };
     final v = await showDialog<String>(
+      context: context,
+      builder: (d) => SimpleDialog(
+        title: const Text('Device name'),
+        children: [
+          for (final n in ideas)
+            SimpleDialogOption(
+              key: ValueKey('name-$n'),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.pop(d, n),
+              child: Text(n, style: const TextStyle(fontSize: 16)),
+            ),
+          SimpleDialogOption(
+            key: const ValueKey('name-type'),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            onPressed: () => Navigator.pop(d, '\u0000type'),
+            child: const Text('⌨ Type a name…', style: TextStyle(fontSize: 16)),
+          ),
+        ],
+      ),
+    );
+    if (v == null || !context.mounted) return;
+    if (v != '\u0000type') {
+      await state.rename(v);
+      return;
+    }
+    final c = TextEditingController(text: state.settings.name);
+    final t = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Device name'),
@@ -339,7 +357,7 @@ class _Header extends StatelessWidget {
         ],
       ),
     );
-    if (v != null) await state.rename(v);
+    if (t != null) await state.rename(t);
   }
 }
 

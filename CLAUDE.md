@@ -115,3 +115,15 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
 - Winhanced `%LOCALAPPDATA%\Winhanced\library.db` (read-only, immutable,
   only game_id/source/name/is_installed; Apps/XCloud skipped). Never touch
   its session/auth files.
+
+## Build 8: no typing
+
+- ROM folders: `ui/folder_picker.dart` (`pickFolder`): found ROM folders
+  (Emulation/roms, ROMs, RetroPie/roms… on every drive / SD card), places
+  (Windows drives, home, /run/media cards, Android /storage), browse +
+  "Use this folder". Big rows for controller and touch.
+- Android: `MANAGE_EXTERNAL_STORAGE` ("All files access", asked from the
+  picker through `cc/storage` in MainActivity.kt), only to read folders.
+- Device name: pick from model / maker+model / host name / presets;
+  "Type a name…" is still there.
+
