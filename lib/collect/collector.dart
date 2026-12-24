@@ -4,8 +4,11 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import '../core/report.dart';
+import '../core/stores.dart';
+import 'sqlite_read.dart';
 import '../core/vdf.dart';
 import 'linux_info.dart';
 import 'roms.dart';
@@ -31,7 +34,7 @@ Future<DeviceReport> collectReport(
       : Platform.isAndroid
       ? await _android()
       : await _linux();
-  final games = await steamGames();
+  final games = mergeGames([...await steamGames(), ...await ownedGames()]);
   final roms = await scanRomFolders(s.romFolders);
   return DeviceReport(
     at: now(),
@@ -249,6 +252,42 @@ Future<_Base> _windows() async {
     ];
   } catch (_) {}
   return b;
+}
+
+/// Owned games other launchers keep on this device (read-only): GOG
+/// Galaxy (with any stores linked in it), the Epic launcher, and Heroic.
+Future<List<GameInfo>> ownedGames() async {
+  final out = <GameInfo>[];
+  final env = Platform.environment;
+  if (Platform.isWindows) {
+    final pd = env['ProgramData'] ?? r'C:\ProgramData';
+    final galaxy = '$pd\\GOG.com\\Galaxy\\storage\\galaxy-2.0.db';
+    if (await File(galaxy).exists()) {
+      // Off the UI thread: one query, but the file can be big.
+      final rows = await Isolate.run(() => readSqlite(galaxy, galaxyQuery));
+      out.addAll(parseGalaxyRows(rows ?? const []));
+    }
+    final cat = await _read(
+      '$pd\\Epic\\EpicGamesLauncher\\Data\\Catalog\\catcache.bin',
+    );
+    if (cat != null) out.addAll(parseEpicCatcache(cat));
+  }
+  if (!Platform.isAndroid) {
+    final home = env['HOME'] ?? env['USERPROFILE'] ?? '';
+    final appData = env['APPDATA'];
+    for (final dir in [
+      '$home/.config/heroic/store_cache',
+      '$home/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache',
+      if (appData != null) '$appData\\heroic\\store_cache',
+    ]) {
+      final sep = dir.contains('\\') ? '\\' : '/';
+      final gog = await _read('$dir${sep}gog_library.json');
+      if (gog != null) out.addAll(parseHeroic(gog, 'gog'));
+      final epic = await _read('$dir${sep}legendary_library.json');
+      if (epic != null) out.addAll(parseHeroic(epic, 'epic'));
+    }
+  }
+  return out;
 }
 
 /// Installed Steam games from the local library files (read-only).

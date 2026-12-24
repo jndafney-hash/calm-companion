@@ -34,6 +34,12 @@ test/          core_test.dart + fixtures (Steam .vdf/.acf)
 - Windows: one PowerShell call (CIM) returning JSON. Linux: /etc/os-release,
   /proc, /sys, `df -kP` (keeps /run/media: SteamOS SD cards), flatpak list,
   EmuDeck version. Android: getprop, /proc, df.
+- Owned games (build 2, `core/stores.dart`, `collect/sqlite_read.dart`):
+  GOG Galaxy `galaxy-2.0.db` (GameLinks + title pieces) read through the
+  system SQLite (winsqlite3.dll) by dart:ffi, `?mode=ro&immutable=1`, in an
+  isolate; Epic `catcache.bin` (base64 JSON, base games only); Heroic
+  `store_cache/gog_library.json` + `legendary_library.json` (native and
+  flatpak). Sent as `games` with `installed: false`.
 - Steam games: libraryfolders.vdf + appmanifest_*.acf (StateFlags bit 4),
   Proton/runtimes skipped.
 

@@ -48,4 +48,11 @@ The handheld script serves the same report as a file at
 }
 ```
 
+`games` holds installed Steam games and, from build 2, owned games from
+other launchers on the device with `installed: false` (or true when the
+launcher says so): `source` is `gog`, `epic`, `xbox`, `playstation`,
+`steam`, `ubisoft`, `ea`, `battlenet` or `amazon` (GOG Galaxy reports every
+store linked in it), `id` is that store's id (Epic: `namespace:catalogId`
+from catcache, or the app name from Heroic).
+
 Unknown fields are ignored; missing fields mean "not known".
