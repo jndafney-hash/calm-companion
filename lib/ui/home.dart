@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/report.dart';
+import '../core/trust.dart';
 import '../state.dart';
 
 /// One screen: who this device is, the pairing QR, what it sends.
@@ -133,6 +136,11 @@ class HomeScreen extends StatelessWidget {
                             ],
                           ),
                   ),
+                  if (Platform.isWindows)
+                    _Card(
+                      title: 'Phone hotspot',
+                      child: _Hotspot(state: state),
+                    ),
                   _Card(
                     title: 'Privacy',
                     child: Column(
@@ -454,6 +462,87 @@ class _Card extends StatelessWidget {
           const SizedBox(height: 6),
           child,
         ],
+      ),
+    );
+  }
+}
+
+/// Build 3: trust your phone's hotspot so Calm Tasks can reach this PC
+/// while you're out. Only the phone itself (the hotspot's gateway) is let
+/// in, on Calm Companion's port.
+class _Hotspot extends StatelessWidget {
+  const _Hotspot({required this.state});
+  final CompanionState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final n = state.network;
+    final here = state.trustedHere;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          n == null
+              ? 'Connected to your phone\'s hotspot? Tap Refresh, then '
+                    'trust it here so Calm Tasks can reach this PC.'
+              : here != null
+              ? '✅ ${n.name} is trusted. Your phone can reach this PC on it.'
+              : state.blockedHere
+              ? 'On ${n.name}. Windows treats it as a public network and '
+                    'blocks your phone. If this is your phone\'s hotspot, '
+                    'trust it.'
+              : 'On ${n.name}. Your phone can reach this PC here.',
+        ),
+        if (n != null && here == null && isPrivateIPv4(n.gateway)) ...[
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const ValueKey('trust-network'),
+            icon: state.trusting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.wifi_tethering_rounded),
+            label: const Text('Trust this network (my hotspot)'),
+            onPressed: state.trusting ? null : () => _trust(context),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Windows asks first. Only your phone (${n.gateway}) is let in, '
+            'and it still needs the pairing code.',
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+          ),
+        ],
+        for (final t in state.settings.trusted)
+          ListTile(
+            key: ValueKey('trusted-${t.ruleName}'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: const Icon(Icons.wifi_tethering_rounded),
+            title: Text(t.name),
+            subtitle: Text('Phone at ${t.gateway}'),
+            trailing: TextButton(
+              onPressed: state.trusting ? null : () => state.untrust(t),
+              child: const Text('Remove'),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _trust(BuildContext context) async {
+    final ok = await state.trustNetwork();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Trusted. Open Calm Tasks and check your PC: it finds it '
+                    'on the hotspot by itself.'
+              : "Didn't change anything (Windows said no or was closed).",
+        ),
       ),
     );
   }

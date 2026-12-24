@@ -1,6 +1,36 @@
 {
- "rev": 2,
+ "rev": 3,
  "cases": [
+  {
+   "id": "c-trust-hotspot",
+   "build": 3,
+   "added": "2026-12-24",
+   "area": "Network",
+   "priority": 1,
+   "title": "Trust your phone's hotspot",
+   "why": "Lets Calm Tasks reach this PC while you're out on your phone's hotspot.",
+   "steps": [
+    "Turn on your phone's hotspot and connect the PC to it",
+    "In Calm Companion tap Refresh",
+    "Under Phone hotspot tap Trust this network (my hotspot) and say Yes to Windows",
+    "In Calm Tasks: Gaming › your PC › check it"
+   ],
+   "expect": "Windows asks once. The card says the hotspot is trusted, and Calm Tasks reads the PC over the hotspot."
+  },
+  {
+   "id": "c-untrust-hotspot",
+   "build": 3,
+   "added": "2026-12-24",
+   "area": "Network",
+   "priority": 3,
+   "title": "Remove a trusted hotspot",
+   "why": "You can take the permission back.",
+   "steps": [
+    "Under Phone hotspot tap Remove next to it",
+    "Say Yes to Windows"
+   ],
+   "expect": "It leaves the list; on that hotspot the phone can't get in again."
+  },
   {
    "id": "c-owned-gog",
    "build": 2,
@@ -12,7 +42,7 @@
    "steps": [
     "On the PC, open GOG Galaxy once so it's signed in",
     "Open Calm Companion (build 2)",
-    "In Calm Tasks, open Gaming \u203a Stores and refresh the PC"
+    "In Calm Tasks, open Gaming › Stores and refresh the PC"
    ],
    "expect": "Your GOG games are listed, plus PlayStation, Epic or Xbox games if you linked those stores inside Galaxy."
   },
@@ -57,7 +87,7 @@
     "Install from the latest release on a device (Windows zip, AppImage, or APK)",
     "Open Calm Companion"
    ],
-   "expect": "Purple header with the device's name, maker/model and system, \"\u25cf Ready for Calm Tasks\", and What it sends filled in: system, chip, memory, battery, storage bars, and counts for Steam games, ROMs and apps."
+   "expect": "Purple header with the device's name, maker/model and system, \"● Ready for Calm Tasks\", and What it sends filled in: system, chip, memory, battery, storage bars, and counts for Steam games, ROMs and apps."
   },
   {
    "id": "c-pair-qr",
@@ -100,7 +130,7 @@
     "Enter your ROMs folder (e.g. the Emulation/roms folder on the Deck's SD card)",
     "Look at the ROMs chip"
    ],
-   "expect": "The folder is listed and the ROMs count goes up. Remove it with \u00d7."
+   "expect": "The folder is listed and the ROMs count goes up. Remove it with ×."
   },
   {
    "id": "c-rename",

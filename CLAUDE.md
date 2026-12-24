@@ -78,3 +78,16 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
 - American English in all visible text. Keep the UI calm and simple.
 - Ask before adding packages (now: qr_flutter, path_provider).
 - Pushes go straight to `main`.
+
+## Build 3: trusted hotspot
+
+- Windows calls a phone hotspot a Public network and its firewall blocks
+  us there. `core/trust.dart` + `server/trust_windows.dart`: "Phone
+  hotspot" card, "Trust this network (my hotspot)" runs netsh elevated
+  (one UAC prompt) to add ONE inbound rule: TCP our port, `remoteip` =
+  the network's gateway (the phone), `program` = this exe. Saved in
+  settings `trusted` (name + gateway); Remove deletes the rule. Only
+  private gateways. The token is still required.
+- Calm Tasks (build 279+) finds the PC's new address on the phone's own
+  private /24s (`findCompanion`): knock on the port, then the report must
+  accept the token.

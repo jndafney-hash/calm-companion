@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'pairing.dart';
+import 'trust.dart';
 
 class CompanionSettings {
   CompanionSettings({
@@ -12,18 +13,24 @@ class CompanionSettings {
     required this.token,
     required this.name,
     List<String>? romFolders,
-  }) : romFolders = romFolders ?? [];
+    List<TrustedNetwork>? trusted,
+  }) : romFolders = romFolders ?? [],
+       trusted = trusted ?? [];
 
   String deviceId;
   String token;
   String name;
   List<String> romFolders;
 
+  /// Phone hotspots let through the firewall (build 3).
+  List<TrustedNetwork> trusted;
+
   Map<String, Object?> toJson() => {
     'deviceId': deviceId,
     'token': token,
     'name': name,
     'romFolders': romFolders,
+    'trusted': [for (final t in trusted) t.toJson()],
   };
 
   static Future<CompanionSettings> load(
@@ -47,6 +54,10 @@ class CompanionSettings {
           romFolders: [
             for (final f in (j['romFolders'] as List?) ?? const [])
               if (f is String) f,
+          ],
+          trusted: [
+            for (final t in (j['trusted'] as List?) ?? const [])
+              ?TrustedNetwork.fromJson(t),
           ],
         );
       }
