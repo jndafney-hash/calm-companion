@@ -13,7 +13,9 @@ hobby page) over the home Wi-Fi. Flutter, one codebase.
 - **Protocol:** `PROTOCOL.md` (pairing link, `/v1/hello`, `/v1/report`,
   report JSON). Calm Tasks keeps a copy: change both together and bump
   `protocol`.
-- **Privacy:** LAN only, never the internet. `/v1/report` needs the
+- **Privacy:** LAN only, never the internet (one exception, build 9: the
+  Check for updates button fetches cc's own `version.json` + build from
+  github.com; nothing about the device is sent). `/v1/report` needs the
   pairing token (`Authorization: Bearer`, constant-time compare).
   "Forget paired phones" makes a new token. Never log the token.
   Everything the collectors read is read-only.
@@ -127,3 +129,13 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
 - Device name: pick from model / maker+model / host name / presets;
   "Type a name…" is still there.
 
+
+## Build 9: update button
+
+- `ui/update_row.dart` (bottom of the page): Check for updates →
+  `collect/updater.dart` reads `version.json` from the `latest` release
+  (`core/update.dart` `parseVersion`: github.com https links + sha256
+  only), downloads, checks SHA-256 (`sha256Hex`, pure Dart), installs:
+  Windows PowerShell waits for cc to exit, unzips over the app folder,
+  restarts; Android FileProvider (`cc_update/` in cache) + installer;
+  Linux AppImage replaces `$APPIMAGE`. Only when pressed, never automatic.

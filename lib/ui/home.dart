@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'folder_picker.dart';
+import 'update_row.dart';
 
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -152,7 +153,7 @@ class HomeScreen extends StatelessWidget {
                         const Text(
                           'Only phones that scanned the code can read this '
                           'device\'s details, and only over your own Wi-Fi. '
-                          'Nothing is sent to the internet.',
+                          'Nothing is sent to the internet (cc only goes online when you press Check for updates).',
                         ),
                         const SizedBox(height: 6),
                         OutlinedButton.icon(
@@ -164,14 +165,8 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Center(
-                    child: Text(
-                      appBuild == 0
-                          ? 'Calm Companion'
-                          : 'Calm Companion · build $appBuild',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
-                    ),
-                  ),
+                  // Build 9: update cc from here.
+                  UpdateRow(appBuild: appBuild),
                 ],
               ),
             ),

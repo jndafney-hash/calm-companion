@@ -5,6 +5,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import androidx.core.content.FileProvider
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -36,6 +38,23 @@ class MainActivity : FlutterActivity() {
                             requestPermissions(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE), 1)
                         }
                         result.success(null)
+                    }
+                    "installApk" -> {
+                        // Only our own update file in the app's cache.
+                        val path = call.argument<String>("path") ?: ""
+                        val dir = File(cacheDir, "cc_update").canonicalPath + File.separator
+                        val apk = File(path)
+                        if (!apk.canonicalPath.startsWith(dir) || !apk.name.endsWith(".apk")) {
+                            result.error("bad", "Not an update file", null)
+                        } else {
+                            val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            result.success(null)
+                        }
                     }
                     else -> result.notImplemented()
                 }

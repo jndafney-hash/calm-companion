@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Build 9: FileProvider for installing cc's own update.
+    implementation("androidx.core:core-ktx:1.15.0")
+}
