@@ -1,0 +1,16 @@
+{
+  "state": "working",
+  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
+  "updated": "2026-12-24T12:45:13Z",
+  "coming": [
+    {
+      "build": 1,
+      "stage": "building",
+      "eta": "~15 min",
+      "items": [
+        "First build: Windows, SteamOS/Linux AppImage, Android APK, handheld script",
+        "Pairing QR, device report over Wi-Fi"
+      ]
+    }
+  ]
+}
