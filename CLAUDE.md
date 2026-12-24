@@ -97,3 +97,12 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
 ## Build 4: icon
 - Icon = option C "Linked buddies" (mint orb, phone + handheld, smile).
   Source SVG rendered to Android mipmaps and `windows/runner/resources/app_icon.ico`.
+
+## Build 5: controller + touch (portable, Xbox mode)
+- `gamepads` package (user OK'd). `input/pad_input.dart`: bindings (D-pad /
+  left stick move, A = Enter, B = Esc), hold-to-repeat, stick 0.6 / 0.3.
+- `ui/pad_navigation.dart` (in `MaterialApp.builder`): sends key events,
+  up/down in reading order + scroll, glowing ring, touch hides it, keys that
+  Xbox mode/Steam Input already typed aren't doubled; B pops dialogs.
+- `ccTheme`: buttons ≥ 52 px, list rows 60 px. Keep everything reachable
+  by D-pad; avoid typing where possible.

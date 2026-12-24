@@ -1,6 +1,35 @@
 {
- "rev": 4,
+ "rev": 5,
  "cases": [
+  {
+   "id": "c-pad-nav",
+   "build": 5,
+   "added": "2026-12-24",
+   "area": "Controller",
+   "priority": 1,
+   "title": "Use cc with a controller",
+   "why": "On a handheld in Xbox mode the controller is how you get around.",
+   "steps": [
+    "Open cc on the Legion Go (Xbox mode is fine)",
+    "Press D-pad down a few times, or push the left stick",
+    "Press A on a button, then B in a dialog"
+   ],
+   "expect": "A glowing outline shows what's selected and the page scrolls with it; A presses; B closes dialogs. A light stick drift does nothing."
+  },
+  {
+   "id": "c-touch-big",
+   "build": 5,
+   "added": "2026-12-24",
+   "area": "Touch",
+   "priority": 2,
+   "title": "Bigger buttons for touch",
+   "why": "Easy to hit with a thumb on a small screen.",
+   "steps": [
+    "Tap the buttons and list rows on the cc screen",
+    "Use the controller, then touch the screen"
+   ],
+   "expect": "Buttons and rows are big and easy to tap. Touching hides the controller outline."
+  },
   {
    "id": "c-new-icon",
    "build": 4,
