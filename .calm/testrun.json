@@ -1,6 +1,20 @@
 {
- "rev": 3,
+ "rev": 4,
  "cases": [
+  {
+   "id": "c-new-icon",
+   "build": 4,
+   "added": "2026-12-24",
+   "area": "App",
+   "priority": 2,
+   "title": "New cc icon: linked buddies",
+   "why": "cc gets its own cute icon instead of the default one.",
+   "steps": [
+    "Update cc (or download the latest release)",
+    "Look at the taskbar, Start menu and window icon"
+   ],
+   "expect": "A mint orb with a phone and a handheld linked by dots, with a smile."
+  },
   {
    "id": "c-trust-hotspot",
    "build": 3,

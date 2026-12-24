@@ -1,5 +1,7 @@
 # Calm Companion
 
+The user calls this app **cc** for short.
+
 A small helper that runs on the user's gaming devices and reports their
 details to **Calm Tasks** (repo `jndafney-hash/calm-tasks`, the Gaming
 hobby page) over the home Wi-Fi. Flutter, one codebase.
@@ -91,3 +93,7 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
 - Calm Tasks (build 279+) finds the PC's new address on the phone's own
   private /24s (`findCompanion`): knock on the port, then the report must
   accept the token.
+
+## Build 4: icon
+- Icon = option C "Linked buddies" (mint orb, phone + handheld, smile).
+  Source SVG rendered to Android mipmaps and `windows/runner/resources/app_icon.ico`.
