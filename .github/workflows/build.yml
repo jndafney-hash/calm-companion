@@ -1,0 +1,137 @@
+name: Build
+
+on:
+  push:
+    # Claude's status notes (.calm/status.json) don't make a build.
+    paths-ignore:
+      - '.calm/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: sh -n scripts/handheld/CalmCompanion.sh
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter build windows --release --build-number ${{ github.run_number }} --dart-define=APP_BUILD=${{ github.run_number }}
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath CalmCompanion-windows.zip
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: CalmCompanion-windows.zip
+
+  linux:
+    needs: test
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev file libfuse2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter build linux --release --build-number ${{ github.run_number }} --dart-define=APP_BUILD=${{ github.run_number }}
+      - name: AppImage (runs on SteamOS too)
+        run: |
+          set -e
+          B=build/linux/x64/release/bundle
+          tar -czf CalmCompanion-linux.tar.gz -C "$B" .
+          APP=CalmCompanion.AppDir
+          mkdir -p "$APP"
+          cp -r "$B"/* "$APP"/
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/calm_companion" "$@"\n' > "$APP/AppRun"
+          chmod +x "$APP/AppRun"
+          printf '[Desktop Entry]\nType=Application\nName=Calm Companion\nExec=calm_companion\nIcon=calm-companion\nCategories=Utility;\n' > "$APP/calm-companion.desktop"
+          cp scripts/icon.png "$APP/calm-companion.png"
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --no-appstream "$APP" CalmCompanion-x86_64.AppImage
+      - uses: actions/upload-artifact@v5
+        with:
+          name: linux
+          path: |
+            CalmCompanion-x86_64.AppImage
+            CalmCompanion-linux.tar.gz
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }} --dart-define=APP_BUILD=${{ github.run_number }}
+      - run: cp build/app/outputs/flutter-apk/app-release.apk CalmCompanion.apk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android
+          path: CalmCompanion.apk
+
+  release:
+    needs: [windows, linux, android]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+          merge-multiple: true
+      - run: cp scripts/handheld/CalmCompanion.sh out/
+      - name: version.json
+        run: |
+          R="https://github.com/${{ github.repository }}/releases/download/latest"
+          sum() { sha256sum "out/$1" | cut -d' ' -f1; }
+          cat > out/version.json <<JSON
+          {"build": ${{ github.run_number }}, "commit": "$(git rev-parse --short HEAD)",
+           "windows": "$R/CalmCompanion-windows.zip", "windowsSha256": "$(sum CalmCompanion-windows.zip)",
+           "appimage": "$R/CalmCompanion-x86_64.AppImage", "appimageSha256": "$(sum CalmCompanion-x86_64.AppImage)",
+           "apk": "$R/CalmCompanion.apk", "apkSha256": "$(sum CalmCompanion.apk)",
+           "script": "$R/CalmCompanion.sh"}
+          JSON
+          cat out/version.json
+      - name: Publish to the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest --title "Latest build" --notes "Newest build from main."
+          # Files first, so version.json never points at older ones.
+          gh release upload latest out/CalmCompanion-windows.zip out/CalmCompanion-x86_64.AppImage out/CalmCompanion-linux.tar.gz out/CalmCompanion.apk out/CalmCompanion.sh --clobber
+          gh release upload latest out/version.json --clobber
+          gh release edit latest --notes "Build ${{ github.run_number }} from $(git rev-parse --short HEAD)."

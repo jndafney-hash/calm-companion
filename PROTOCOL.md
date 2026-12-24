@@ -1,0 +1,51 @@
+# Calm Companion protocol, v1
+
+Calm Companion runs on a gaming device (Windows, SteamOS/Linux, Android,
+or a Linux handheld via the script) and answers Calm Tasks on the phone
+over the home Wi-Fi. Nothing is sent to the internet. Calm Tasks keeps a
+copy of this file; change both together and bump `protocol`.
+
+## Pairing
+
+The companion shows a QR code (and the same text) holding:
+
+    calmcompanion://pair?v=1&h=<ip>&p=<port>&t=<token>&n=<device name>
+
+- `token`: 32 random bytes, base64url, made on first run, kept on the
+  device. "Forget phones" makes a new one (old pairings stop working).
+- Default port: 47823 (the next free one if taken).
+
+## Endpoints (HTTP, JSON, UTF-8)
+
+| Path          | Auth | Returns |
+|---------------|------|---------|
+| `GET /v1/hello`  | none | `{"protocol":1,"app":"calm-companion","name":…,"kind":…}` |
+| `GET /v1/report` | `Authorization: Bearer <token>` | the device report |
+
+Wrong or missing token → 401 with no body. Anything else → 404.
+The handheld script serves the same report as a file at
+`/<token>/v1/report` (busybox httpd can't check headers).
+
+## Report
+
+```json
+{
+  "protocol": 1,
+  "at": "2026-12-24T18:00:00Z",
+  "deviceId": "stable random id",
+  "name": "Legion Go 2",
+  "kind": "windows | steamos | linux | android | handheld",
+  "os": "Windows 11 Home", "osVersion": "10.0.26100",
+  "maker": "Lenovo", "model": "83N0", "cpu": "AMD Ryzen Z2 Extreme",
+  "ramMb": 32768,
+  "storage": [{"mount": "C:", "totalMb": 953000, "freeMb": 410000}],
+  "battery": {"percent": 80, "charging": true, "healthPercent": 96},
+  "apps": [{"name": "RetroArch", "version": "1.19.1"}],
+  "games": [{"source": "steam", "id": "1245620", "title": "ELDEN RING",
+             "sizeMb": 61000, "installed": true}],
+  "roms": [{"system": "snes", "folder": "/roms/snes", "count": 112,
+            "sizeMb": 210}]
+}
+```
+
+Unknown fields are ignored; missing fields mean "not known".

@@ -1,0 +1,74 @@
+# Calm Companion
+
+A small helper that runs on the user's gaming devices and reports their
+details to **Calm Tasks** (repo `jndafney-hash/calm-tasks`, the Gaming
+hobby page) over the home Wi-Fi. Flutter, one codebase.
+
+- **Targets:** Windows (Legion Go 2, PC), SteamOS / Linux (AppImage),
+  Android handhelds (APK). Linux handhelds on custom firmware (Trimui
+  Brick, Anbernic: muOS / CrossMix) use `scripts/handheld/CalmCompanion.sh`
+  (busybox only, experimental).
+- **Protocol:** `PROTOCOL.md` (pairing link, `/v1/hello`, `/v1/report`,
+  report JSON). Calm Tasks keeps a copy: change both together and bump
+  `protocol`.
+- **Privacy:** LAN only, never the internet. `/v1/report` needs the
+  pairing token (`Authorization: Bearer`, constant-time compare).
+  "Forget paired phones" makes a new token. Never log the token.
+  Everything the collectors read is read-only.
+
+## Layout
+
+```
+lib/
+  core/        pure Dart: report.dart, pairing.dart, vdf.dart, settings.dart
+  collect/     collector.dart (per OS), linux_info.dart (parsers), roms.dart
+  server/      server.dart (HttpServer, LAN address)
+  state.dart   CompanionState (settings + server + last report)
+  ui/home.dart the one screen: header, pairing QR, what it sends, ROM
+               folders, privacy
+scripts/handheld/CalmCompanion.sh
+test/          core_test.dart + fixtures (Steam .vdf/.acf)
+```
+
+- Collectors never throw; anything unreadable is left out.
+- Windows: one PowerShell call (CIM) returning JSON. Linux: /etc/os-release,
+  /proc, /sys, `df -kP` (keeps /run/media: SteamOS SD cards), flatpak list,
+  EmuDeck version. Android: getprop, /proc, df.
+- Steam games: libraryfolders.vdf + appmanifest_*.acf (StateFlags bit 4),
+  Proton/runtimes skipped.
+
+## Commands
+
+```bash
+flutter pub get
+flutter analyze      # must be clean before committing
+flutter test         # no network; fixtures
+```
+
+## CI and releases
+
+`.github/workflows/build.yml`: test → windows zip, Linux AppImage +
+tar.gz, Android APK → `latest` release with `version.json`
+(`build`, links + sha256 for each). Build number = run number
+(`--dart-define=APP_BUILD`). Repo must stay public. Android APK is signed
+with the debug key for now (no `ANDROID_SIGNING` secret yet).
+
+## Calm Tasks status note (`.calm/status.json`)
+
+Calm Tasks (Settings › Vibe code projects) reads `.calm/status.json`.
+States: `question` (with `question`), `working`, `idle`; plus `session`
+(this chat's https://claude.ai/code/… link), `updated` (UTC ISO) and
+optional `coming: [{build, stage, eta, items}]`. Commit it on its own
+(CI ignores `.calm/**`). No secrets or personal data (public repo).
+
+## Calm Tasks Test Run (`.calm/testrun.json`)
+
+With every change that ships in a build, add test cases (newest first,
+keep older ones): `{"rev", "cases": [{id, build, added, area, priority,
+title, why, steps[], expect}]}`. Plain American English, no secrets.
+
+## Conventions
+
+- American English in all visible text. Keep the UI calm and simple.
+- Ask before adding packages (now: qr_flutter, path_provider).
+- Pushes go straight to `main`.

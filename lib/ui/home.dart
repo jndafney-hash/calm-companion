@@ -1,0 +1,460 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+import '../core/report.dart';
+import '../state.dart';
+
+/// One screen: who this device is, the pairing QR, what it sends.
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key, required this.state, this.appBuild = 0});
+  final CompanionState state;
+  final int appBuild;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: state,
+    builder: (context, _) {
+      final scheme = Theme.of(context).colorScheme;
+      final r = state.lastReport;
+      final pair = state.pairing;
+      return Scaffold(
+        backgroundColor: Color.alphaBlend(
+          scheme.primary.withValues(alpha: 0.06),
+          scheme.surface,
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _Header(state: state, report: r),
+                  const SizedBox(height: 12),
+                  _Card(
+                    title: 'Pair with Calm Tasks',
+                    child: pair == null
+                        ? const Text(
+                            'Not on a Wi-Fi network yet. Connect to the same '
+                            'Wi-Fi as your phone, then tap Refresh.',
+                          )
+                        : Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: QrImageView(
+                                  key: const ValueKey('pair-qr'),
+                                  data: pair.toUri().toString(),
+                                  size: 200,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'In Calm Tasks: Gaming › your device › '
+                                'Connect, then scan this.',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${pair.host}:${pair.port}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                              TextButton.icon(
+                                icon: const Icon(Icons.copy_rounded, size: 18),
+                                label: const Text('Copy pairing link'),
+                                onPressed: () => Clipboard.setData(
+                                  ClipboardData(text: pair.toUri().toString()),
+                                ),
+                              ),
+                              if (state.lastAsked != null)
+                                Text(
+                                  'Calm Tasks last checked in at '
+                                  '${TimeOfDay.fromDateTime(state.lastAsked!).format(context)}',
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                  _Card(
+                    title: 'What it sends',
+                    action: state.refreshing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : IconButton(
+                            key: const ValueKey('refresh'),
+                            tooltip: 'Refresh',
+                            icon: const Icon(Icons.refresh_rounded),
+                            onPressed: state.refresh,
+                          ),
+                    child: r == null
+                        ? const Text('Reading this device…')
+                        : _ReportView(r),
+                  ),
+                  _Card(
+                    title: 'ROM folders',
+                    action: IconButton(
+                      key: const ValueKey('add-rom-folder'),
+                      tooltip: 'Add a folder',
+                      icon: const Icon(Icons.add_rounded),
+                      onPressed: () => _addFolder(context),
+                    ),
+                    child: state.settings.romFolders.isEmpty
+                        ? const Text(
+                            'Add your ROMs folder (or one per system) to '
+                            'report what\'s on this device.',
+                          )
+                        : Column(
+                            children: [
+                              for (final f in state.settings.romFolders)
+                                ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(Icons.folder_rounded),
+                                  title: Text(f),
+                                  trailing: IconButton(
+                                    tooltip: 'Remove',
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: () => state.removeRomFolder(f),
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                  _Card(
+                    title: 'Privacy',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Only phones that scanned the code can read this '
+                          'device\'s details, and only over your own Wi-Fi. '
+                          'Nothing is sent to the internet.',
+                        ),
+                        const SizedBox(height: 6),
+                        OutlinedButton.icon(
+                          key: const ValueKey('forget-phones'),
+                          icon: const Icon(Icons.link_off_rounded),
+                          label: const Text('Forget paired phones'),
+                          onPressed: () => _forget(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Center(
+                    child: Text(
+                      appBuild == 0
+                          ? 'Calm Companion'
+                          : 'Calm Companion · build $appBuild',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  Future<void> _addFolder(BuildContext context) async {
+    final c = TextEditingController();
+    final path = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Add a ROM folder'),
+        content: TextField(
+          key: const ValueKey('rom-folder-field'),
+          controller: c,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: r'e.g. /run/media/deck/SD/Emulation/roms or E:\ROMs',
+          ),
+          onSubmitted: (v) => Navigator.pop(d, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, c.text),
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+    if (path != null) await state.addRomFolder(path);
+  }
+
+  Future<void> _forget(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Forget paired phones?'),
+        content: const Text(
+          'Phones will need to scan the new code to see this device again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Forget'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await state.forgetPhones();
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.state, required this.report});
+  final CompanionState state;
+  final DeviceReport? report;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sub = [
+      ?report?.maker,
+      ?report?.model,
+      ?report?.os,
+    ].where((s) => s.trim().isNotEmpty).join(' · ');
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF2A1F6E), Color(0xFF6C5CE7)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(
+              Icons.sports_esports_rounded,
+              color: Colors.white,
+              size: 30,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  key: const ValueKey('rename'),
+                  onTap: () => _rename(context),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          state.settings.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.edit_rounded,
+                        color: Colors.white70,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+                if (sub.isNotEmpty)
+                  Text(sub, style: const TextStyle(color: Colors.white70)),
+                const SizedBox(height: 4),
+                Text(
+                  state.pairing == null
+                      ? '○ Offline'
+                      : '● Ready for Calm Tasks',
+                  style: TextStyle(
+                    color: state.pairing == null
+                        ? scheme.errorContainer
+                        : const Color(0xFF8CF0B0),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _rename(BuildContext context) async {
+    final c = TextEditingController(text: state.settings.name);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Device name'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          onSubmitted: (v) => Navigator.pop(d, v),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(d, c.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (v != null) await state.rename(v);
+  }
+}
+
+class _ReportView extends StatelessWidget {
+  const _ReportView(this.r);
+  final DeviceReport r;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    String gb(int mb) => mb >= 1024 ? '${(mb / 1024).round()} GB' : '$mb MB';
+    Widget row(String a, String? b) => b == null || b.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 110,
+                  child: Text(
+                    a,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    b,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          );
+    final bat = r.battery;
+    final roms = r.roms.fold(0, (n, x) => n + x.count);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row('System', [?r.os, ?r.osVersion].join(' · ')),
+        row('Chip', r.cpu),
+        row('Memory', r.ramMb == null ? null : gb(r.ramMb!)),
+        if (bat != null)
+          row(
+            'Battery',
+            [
+              if (bat.percent != null) '${bat.percent}%',
+              if (bat.charging == true) 'charging',
+              if (bat.healthPercent != null) 'health ${bat.healthPercent}%',
+            ].join(' · '),
+          ),
+        for (final s in r.storage) ...[
+          const SizedBox(height: 6),
+          Text('${s.mount}  ·  ${gb(s.freeMb)} free of ${gb(s.totalMb)}'),
+          const SizedBox(height: 3),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: s.totalMb == 0 ? 0 : 1 - s.freeMb / s.totalMb,
+              minHeight: 6,
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            Chip(label: Text('${r.games.length} Steam games')),
+            Chip(label: Text('$roms ROMs')),
+            Chip(label: Text('${r.apps.length} apps')),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.title, required this.child, this.action});
+  final String title;
+  final Widget child;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              ?action,
+            ],
+          ),
+          const SizedBox(height: 6),
+          child,
+        ],
+      ),
+    );
+  }
+}

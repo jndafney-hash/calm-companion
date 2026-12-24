@@ -1,0 +1,105 @@
+{
+  "rev": 1,
+  "cases": [
+    {
+      "id": "c-first-run",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Setup",
+      "priority": 1,
+      "title": "Opens and reads the device",
+      "why": "See that it knows the device before pairing anything.",
+      "steps": [
+        "Install from the latest release on a device (Windows zip, AppImage, or APK)",
+        "Open Calm Companion"
+      ],
+      "expect": "Purple header with the device's name, maker/model and system, \"\u25cf Ready for Calm Tasks\", and What it sends filled in: system, chip, memory, battery, storage bars, and counts for Steam games, ROMs and apps."
+    },
+    {
+      "id": "c-pair-qr",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Pairing",
+      "priority": 1,
+      "title": "Pairing QR code",
+      "why": "Calm Tasks needs this to find the device.",
+      "steps": [
+        "Open Calm Companion while on your home Wi-Fi",
+        "Look at Pair with Calm Tasks"
+      ],
+      "expect": "A QR code, the device's address (like 192.168.1.20:47823), and Copy pairing link. Off Wi-Fi it says to connect first."
+    },
+    {
+      "id": "c-steam-games",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Report",
+      "priority": 1,
+      "title": "Counts installed Steam games",
+      "why": "The Gaming page can show what's installed where.",
+      "steps": [
+        "On the Legion Go 2, Steam Deck or PC, open Calm Companion",
+        "Look at the Steam games chip"
+      ],
+      "expect": "Roughly the number of games installed in Steam (Proton and runtimes are not counted)."
+    },
+    {
+      "id": "c-rom-folders",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Report",
+      "priority": 2,
+      "title": "ROM folders",
+      "why": "Shows how many ROMs each device has, by system.",
+      "steps": [
+        "Tap + on ROM folders",
+        "Enter your ROMs folder (e.g. the Emulation/roms folder on the Deck's SD card)",
+        "Look at the ROMs chip"
+      ],
+      "expect": "The folder is listed and the ROMs count goes up. Remove it with \u00d7."
+    },
+    {
+      "id": "c-rename",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Setup",
+      "priority": 2,
+      "title": "Rename the device",
+      "why": "Names like \"Legion Go 2\" instead of a computer name.",
+      "steps": [
+        "Tap the device name at the top",
+        "Type a new name and Save"
+      ],
+      "expect": "The new name shows at once and stays after restarting the app."
+    },
+    {
+      "id": "c-forget",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Privacy",
+      "priority": 2,
+      "title": "Forget paired phones",
+      "why": "Lets you unpair every phone at once.",
+      "steps": [
+        "Tap Forget paired phones under Privacy",
+        "Confirm"
+      ],
+      "expect": "The QR code changes. Phones that paired before can no longer read this device until they scan again."
+    },
+    {
+      "id": "c-handheld-script",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Handhelds",
+      "priority": 3,
+      "title": "Script for Trimui / Anbernic (experimental)",
+      "why": "Covers devices that can't run the full app.",
+      "steps": [
+        "Copy CalmCompanion.sh from the latest release into your firmware's apps/ports folder",
+        "Run it from the Apps menu",
+        "Open CalmCompanion/pairing.txt on the SD card"
+      ],
+      "expect": "pairing.txt holds a calmcompanion://pair link with the device's address."
+    }
+  ]
+}
