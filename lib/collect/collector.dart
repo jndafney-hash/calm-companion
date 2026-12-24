@@ -73,13 +73,17 @@ Future<String?> _read(String path) async {
   }
 }
 
-Future<String?> _run(String exe, List<String> args) async {
+Future<String?> _run(
+  String exe,
+  List<String> args, {
+  Duration timeout = const Duration(seconds: 15),
+}) async {
   try {
     final r = await Process.run(
       exe,
       args,
       stdoutEncoding: utf8,
-    ).timeout(const Duration(seconds: 15));
+    ).timeout(timeout);
     return r.exitCode == 0 ? (r.stdout as String).trim() : null;
   } catch (_) {
     return null;
@@ -212,12 +216,22 @@ $apps=@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninst
 
 Future<_Base> _windows() async {
   final b = _Base('windows');
+  // Build 6: sent encoded (a many-line -Command could be cut at the first
+  // line break) and given longer: the first run after boot is slow.
+  final units = <int>[];
+  for (final c in _winScript.codeUnits) {
+    units
+      ..add(c & 0xFF)
+      ..add(c >> 8);
+  }
   final out = await _run('powershell', [
     '-NoProfile',
     '-NonInteractive',
-    '-Command',
-    _winScript,
-  ]);
+    '-ExecutionPolicy',
+    'Bypass',
+    '-EncodedCommand',
+    base64Encode(units),
+  ], timeout: const Duration(seconds: 60));
   if (out == null) return b;
   try {
     final j = (jsonDecode(out) as Map).cast<String, Object?>();
@@ -267,6 +281,19 @@ Future<List<GameInfo>> ownedGames() async {
       final rows = await Isolate.run(() => readSqlite(galaxy, galaxyQuery));
       out.addAll(parseGalaxyRows(rows ?? const []));
     }
+    // Winhanced (Xbox mode): every store it knows, in one file.
+    final local = env['LOCALAPPDATA'];
+    if (local != null) {
+      final wh = '$local\\Winhanced\\library.db';
+      if (await File(wh).exists()) {
+        final rows = await Isolate.run(
+          () =>
+              readSqlite(wh, winhancedQuery) ??
+              readSqlite(wh, 'SELECT game_id, source, name FROM games'),
+        );
+        out.addAll(parseWinhancedRows(rows ?? const []));
+      }
+    }
     final cat = await _read(
       '$pd\\Epic\\EpicGamesLauncher\\Data\\Catalog\\catcache.bin',
     );
@@ -293,8 +320,10 @@ Future<List<GameInfo>> ownedGames() async {
 /// Installed Steam games from the local library files (read-only).
 Future<List<GameInfo>> steamGames() async {
   final home = Platform.environment['HOME'] ?? '';
+  final steamPath = Platform.isWindows ? await _steamPath() : null;
   final candidates = Platform.isWindows
       ? [
+          if (steamPath != null) '$steamPath\\steamapps\\libraryfolders.vdf',
           r'C:\Program Files (x86)\Steam\steamapps\libraryfolders.vdf',
           r'C:\Program Files\Steam\steamapps\libraryfolders.vdf',
         ]
@@ -340,4 +369,16 @@ bool isSteamTool(String title) {
       t.startsWith('steam linux runtime') ||
       t.startsWith('steamworks common') ||
       t == 'steamvr';
+}
+
+/// Where Steam is installed (it can be on any drive).
+Future<String?> _steamPath() async {
+  final out = await _run('reg', [
+    'query',
+    r'HKCU\Software\Valve\Steam',
+    '/v',
+    'SteamPath',
+  ]);
+  final m = RegExp(r'SteamPath\s+REG_SZ\s+(.+)').firstMatch(out ?? '');
+  return m?.group(1)?.trim().replaceAll('/', r'\');
 }

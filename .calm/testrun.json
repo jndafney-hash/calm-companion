@@ -1,222 +1,251 @@
 {
- "rev": 5,
- "cases": [
-  {
-   "id": "c-pad-nav",
-   "build": 5,
-   "added": "2026-12-24",
-   "area": "Controller",
-   "priority": 1,
-   "title": "Use cc with a controller",
-   "why": "On a handheld in Xbox mode the controller is how you get around.",
-   "steps": [
-    "Open cc on the Legion Go (Xbox mode is fine)",
-    "Press D-pad down a few times, or push the left stick",
-    "Press A on a button, then B in a dialog"
-   ],
-   "expect": "A glowing outline shows what's selected and the page scrolls with it; A presses; B closes dialogs. A light stick drift does nothing."
-  },
-  {
-   "id": "c-touch-big",
-   "build": 5,
-   "added": "2026-12-24",
-   "area": "Touch",
-   "priority": 2,
-   "title": "Bigger buttons for touch",
-   "why": "Easy to hit with a thumb on a small screen.",
-   "steps": [
-    "Tap the buttons and list rows on the cc screen",
-    "Use the controller, then touch the screen"
-   ],
-   "expect": "Buttons and rows are big and easy to tap. Touching hides the controller outline."
-  },
-  {
-   "id": "c-new-icon",
-   "build": 4,
-   "added": "2026-12-24",
-   "area": "App",
-   "priority": 2,
-   "title": "New cc icon: linked buddies",
-   "why": "cc gets its own cute icon instead of the default one.",
-   "steps": [
-    "Update cc (or download the latest release)",
-    "Look at the taskbar, Start menu and window icon"
-   ],
-   "expect": "A mint orb with a phone and a handheld linked by dots, with a smile."
-  },
-  {
-   "id": "c-trust-hotspot",
-   "build": 3,
-   "added": "2026-12-24",
-   "area": "Network",
-   "priority": 1,
-   "title": "Trust your phone's hotspot",
-   "why": "Lets Calm Tasks reach this PC while you're out on your phone's hotspot.",
-   "steps": [
-    "Turn on your phone's hotspot and connect the PC to it",
-    "In Calm Companion tap Refresh",
-    "Under Phone hotspot tap Trust this network (my hotspot) and say Yes to Windows",
-    "In Calm Tasks: Gaming › your PC › check it"
-   ],
-   "expect": "Windows asks once. The card says the hotspot is trusted, and Calm Tasks reads the PC over the hotspot."
-  },
-  {
-   "id": "c-untrust-hotspot",
-   "build": 3,
-   "added": "2026-12-24",
-   "area": "Network",
-   "priority": 3,
-   "title": "Remove a trusted hotspot",
-   "why": "You can take the permission back.",
-   "steps": [
-    "Under Phone hotspot tap Remove next to it",
-    "Say Yes to Windows"
-   ],
-   "expect": "It leaves the list; on that hotspot the phone can't get in again."
-  },
-  {
-   "id": "c-owned-gog",
-   "build": 2,
-   "added": "2026-12-24",
-   "area": "Library",
-   "priority": 1,
-   "title": "Your GOG Galaxy library goes to your phone",
-   "why": "Games you own on GOG (and stores linked in Galaxy) show up in Calm Tasks without signing in there.",
-   "steps": [
-    "On the PC, open GOG Galaxy once so it's signed in",
-    "Open Calm Companion (build 2)",
-    "In Calm Tasks, open Gaming › Stores and refresh the PC"
-   ],
-   "expect": "Your GOG games are listed, plus PlayStation, Epic or Xbox games if you linked those stores inside Galaxy."
-  },
-  {
-   "id": "c-owned-epic",
-   "build": 2,
-   "added": "2026-12-24",
-   "area": "Library",
-   "priority": 1,
-   "title": "Your Epic library goes to your phone",
-   "why": "Epic games you own, installed or not.",
-   "steps": [
-    "On the PC, open the Epic launcher once",
-    "Refresh the PC in Calm Tasks"
-   ],
-   "expect": "Your Epic games are listed (no DLC or soundtracks)."
-  },
-  {
-   "id": "c-owned-heroic",
-   "build": 2,
-   "added": "2026-12-24",
-   "area": "Library",
-   "priority": 2,
-   "title": "Heroic on SteamOS sends GOG and Epic games",
-   "why": "On the Steam Deck, Heroic holds your GOG and Epic libraries.",
-   "steps": [
-    "On SteamOS, open Heroic once so its library loads",
-    "Run the Calm Companion AppImage",
-    "Refresh the Deck in Calm Tasks"
-   ],
-   "expect": "Heroic's GOG and Epic games are listed; the installed ones say installed."
-  },
-  {
-   "id": "c-first-run",
-   "build": 1,
-   "added": "2026-12-24",
-   "area": "Setup",
-   "priority": 1,
-   "title": "Opens and reads the device",
-   "why": "See that it knows the device before pairing anything.",
-   "steps": [
-    "Install from the latest release on a device (Windows zip, AppImage, or APK)",
-    "Open Calm Companion"
-   ],
-   "expect": "Purple header with the device's name, maker/model and system, \"● Ready for Calm Tasks\", and What it sends filled in: system, chip, memory, battery, storage bars, and counts for Steam games, ROMs and apps."
-  },
-  {
-   "id": "c-pair-qr",
-   "build": 1,
-   "added": "2026-12-24",
-   "area": "Pairing",
-   "priority": 1,
-   "title": "Pairing QR code",
-   "why": "Calm Tasks needs this to find the device.",
-   "steps": [
-    "Open Calm Companion while on your home Wi-Fi",
-    "Look at Pair with Calm Tasks"
-   ],
-   "expect": "A QR code, the device's address (like 192.168.1.20:47823), and Copy pairing link. Off Wi-Fi it says to connect first."
-  },
-  {
-   "id": "c-steam-games",
-   "build": 1,
-   "added": "2026-12-24",
-   "area": "Report",
-   "priority": 1,
-   "title": "Counts installed Steam games",
-   "why": "The Gaming page can show what's installed where.",
-   "steps": [
-    "On the Legion Go 2, Steam Deck or PC, open Calm Companion",
-    "Look at the Steam games chip"
-   ],
-   "expect": "Roughly the number of games installed in Steam (Proton and runtimes are not counted)."
-  },
-  {
-   "id": "c-rom-folders",
-   "build": 1,
-   "added": "2026-12-24",
-   "area": "Report",
-   "priority": 2,
-   "title": "ROM folders",
-   "why": "Shows how many ROMs each device has, by system.",
-   "steps": [
-    "Tap + on ROM folders",
-    "Enter your ROMs folder (e.g. the Emulation/roms folder on the Deck's SD card)",
-    "Look at the ROMs chip"
-   ],
-   "expect": "The folder is listed and the ROMs count goes up. Remove it with ×."
-  },
-  {
-   "id": "c-rename",
-   "build": 1,
-   "added": "2026-12-24",
-   "area": "Setup",
-   "priority": 2,
-   "title": "Rename the device",
-   "why": "Names like \"Legion Go 2\" instead of a computer name.",
-   "steps": [
-    "Tap the device name at the top",
-    "Type a new name and Save"
-   ],
-   "expect": "The new name shows at once and stays after restarting the app."
-  },
-  {
-   "id": "c-forget",
-   "build": 1,
-   "added": "2026-12-24",
-   "area": "Privacy",
-   "priority": 2,
-   "title": "Forget paired phones",
-   "why": "Lets you unpair every phone at once.",
-   "steps": [
-    "Tap Forget paired phones under Privacy",
-    "Confirm"
-   ],
-   "expect": "The QR code changes. Phones that paired before can no longer read this device until they scan again."
-  },
-  {
-   "id": "c-handheld-script",
-   "build": 1,
-   "added": "2026-12-24",
-   "area": "Handhelds",
-   "priority": 3,
-   "title": "Script for Trimui / Anbernic (experimental)",
-   "why": "Covers devices that can't run the full app.",
-   "steps": [
-    "Copy CalmCompanion.sh from the latest release into your firmware's apps/ports folder",
-    "Run it from the Apps menu",
-    "Open CalmCompanion/pairing.txt on the SD card"
-   ],
-   "expect": "pairing.txt holds a calmcompanion://pair link with the device's address."
-  }
- ]
+  "rev": 6,
+  "cases": [
+    {
+      "id": "c-winhanced-games",
+      "build": 6,
+      "added": "2026-12-24",
+      "area": "Games",
+      "priority": 1,
+      "title": "Games from Winhanced and every Steam drive",
+      "why": "Calm Tasks should see the games you actually have in Xbox mode.",
+      "steps": [
+        "Update cc and open it",
+        "Wait for the report (or press Check now in Calm Tasks on the device page)",
+        "Look at cc's report and the device page in Calm Tasks"
+      ],
+      "expect": "cc's report lists your games (Winhanced, Steam, GOG, Epic) and the device page's games count is no longer 0."
+    },
+    {
+      "id": "c-specs-sturdy",
+      "build": 6,
+      "added": "2026-12-24",
+      "area": "Device info",
+      "priority": 1,
+      "title": "Storage, battery and apps show up",
+      "why": "Before, the Windows info step could fail and send nothing.",
+      "steps": [
+        "Open cc after a restart",
+        "Check the device page in Calm Tasks"
+      ],
+      "expect": "Free space, battery health and your gaming apps (Steam, Winhanced, etc.) appear."
+    },
+    {
+      "id": "c-pad-nav",
+      "build": 5,
+      "added": "2026-12-24",
+      "area": "Controller",
+      "priority": 1,
+      "title": "Use cc with a controller",
+      "why": "On a handheld in Xbox mode the controller is how you get around.",
+      "steps": [
+        "Open cc on the Legion Go (Xbox mode is fine)",
+        "Press D-pad down a few times, or push the left stick",
+        "Press A on a button, then B in a dialog"
+      ],
+      "expect": "A glowing outline shows what's selected and the page scrolls with it; A presses; B closes dialogs. A light stick drift does nothing."
+    },
+    {
+      "id": "c-touch-big",
+      "build": 5,
+      "added": "2026-12-24",
+      "area": "Touch",
+      "priority": 2,
+      "title": "Bigger buttons for touch",
+      "why": "Easy to hit with a thumb on a small screen.",
+      "steps": [
+        "Tap the buttons and list rows on the cc screen",
+        "Use the controller, then touch the screen"
+      ],
+      "expect": "Buttons and rows are big and easy to tap. Touching hides the controller outline."
+    },
+    {
+      "id": "c-new-icon",
+      "build": 4,
+      "added": "2026-12-24",
+      "area": "App",
+      "priority": 2,
+      "title": "New cc icon: linked buddies",
+      "why": "cc gets its own cute icon instead of the default one.",
+      "steps": [
+        "Update cc (or download the latest release)",
+        "Look at the taskbar, Start menu and window icon"
+      ],
+      "expect": "A mint orb with a phone and a handheld linked by dots, with a smile."
+    },
+    {
+      "id": "c-trust-hotspot",
+      "build": 3,
+      "added": "2026-12-24",
+      "area": "Network",
+      "priority": 1,
+      "title": "Trust your phone's hotspot",
+      "why": "Lets Calm Tasks reach this PC while you're out on your phone's hotspot.",
+      "steps": [
+        "Turn on your phone's hotspot and connect the PC to it",
+        "In Calm Companion tap Refresh",
+        "Under Phone hotspot tap Trust this network (my hotspot) and say Yes to Windows",
+        "In Calm Tasks: Gaming \u203a your PC \u203a check it"
+      ],
+      "expect": "Windows asks once. The card says the hotspot is trusted, and Calm Tasks reads the PC over the hotspot."
+    },
+    {
+      "id": "c-untrust-hotspot",
+      "build": 3,
+      "added": "2026-12-24",
+      "area": "Network",
+      "priority": 3,
+      "title": "Remove a trusted hotspot",
+      "why": "You can take the permission back.",
+      "steps": [
+        "Under Phone hotspot tap Remove next to it",
+        "Say Yes to Windows"
+      ],
+      "expect": "It leaves the list; on that hotspot the phone can't get in again."
+    },
+    {
+      "id": "c-owned-gog",
+      "build": 2,
+      "added": "2026-12-24",
+      "area": "Library",
+      "priority": 1,
+      "title": "Your GOG Galaxy library goes to your phone",
+      "why": "Games you own on GOG (and stores linked in Galaxy) show up in Calm Tasks without signing in there.",
+      "steps": [
+        "On the PC, open GOG Galaxy once so it's signed in",
+        "Open Calm Companion (build 2)",
+        "In Calm Tasks, open Gaming \u203a Stores and refresh the PC"
+      ],
+      "expect": "Your GOG games are listed, plus PlayStation, Epic or Xbox games if you linked those stores inside Galaxy."
+    },
+    {
+      "id": "c-owned-epic",
+      "build": 2,
+      "added": "2026-12-24",
+      "area": "Library",
+      "priority": 1,
+      "title": "Your Epic library goes to your phone",
+      "why": "Epic games you own, installed or not.",
+      "steps": [
+        "On the PC, open the Epic launcher once",
+        "Refresh the PC in Calm Tasks"
+      ],
+      "expect": "Your Epic games are listed (no DLC or soundtracks)."
+    },
+    {
+      "id": "c-owned-heroic",
+      "build": 2,
+      "added": "2026-12-24",
+      "area": "Library",
+      "priority": 2,
+      "title": "Heroic on SteamOS sends GOG and Epic games",
+      "why": "On the Steam Deck, Heroic holds your GOG and Epic libraries.",
+      "steps": [
+        "On SteamOS, open Heroic once so its library loads",
+        "Run the Calm Companion AppImage",
+        "Refresh the Deck in Calm Tasks"
+      ],
+      "expect": "Heroic's GOG and Epic games are listed; the installed ones say installed."
+    },
+    {
+      "id": "c-first-run",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Setup",
+      "priority": 1,
+      "title": "Opens and reads the device",
+      "why": "See that it knows the device before pairing anything.",
+      "steps": [
+        "Install from the latest release on a device (Windows zip, AppImage, or APK)",
+        "Open Calm Companion"
+      ],
+      "expect": "Purple header with the device's name, maker/model and system, \"\u25cf Ready for Calm Tasks\", and What it sends filled in: system, chip, memory, battery, storage bars, and counts for Steam games, ROMs and apps."
+    },
+    {
+      "id": "c-pair-qr",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Pairing",
+      "priority": 1,
+      "title": "Pairing QR code",
+      "why": "Calm Tasks needs this to find the device.",
+      "steps": [
+        "Open Calm Companion while on your home Wi-Fi",
+        "Look at Pair with Calm Tasks"
+      ],
+      "expect": "A QR code, the device's address (like 192.168.1.20:47823), and Copy pairing link. Off Wi-Fi it says to connect first."
+    },
+    {
+      "id": "c-steam-games",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Report",
+      "priority": 1,
+      "title": "Counts installed Steam games",
+      "why": "The Gaming page can show what's installed where.",
+      "steps": [
+        "On the Legion Go 2, Steam Deck or PC, open Calm Companion",
+        "Look at the Steam games chip"
+      ],
+      "expect": "Roughly the number of games installed in Steam (Proton and runtimes are not counted)."
+    },
+    {
+      "id": "c-rom-folders",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Report",
+      "priority": 2,
+      "title": "ROM folders",
+      "why": "Shows how many ROMs each device has, by system.",
+      "steps": [
+        "Tap + on ROM folders",
+        "Enter your ROMs folder (e.g. the Emulation/roms folder on the Deck's SD card)",
+        "Look at the ROMs chip"
+      ],
+      "expect": "The folder is listed and the ROMs count goes up. Remove it with \u00d7."
+    },
+    {
+      "id": "c-rename",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Setup",
+      "priority": 2,
+      "title": "Rename the device",
+      "why": "Names like \"Legion Go 2\" instead of a computer name.",
+      "steps": [
+        "Tap the device name at the top",
+        "Type a new name and Save"
+      ],
+      "expect": "The new name shows at once and stays after restarting the app."
+    },
+    {
+      "id": "c-forget",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Privacy",
+      "priority": 2,
+      "title": "Forget paired phones",
+      "why": "Lets you unpair every phone at once.",
+      "steps": [
+        "Tap Forget paired phones under Privacy",
+        "Confirm"
+      ],
+      "expect": "The QR code changes. Phones that paired before can no longer read this device until they scan again."
+    },
+    {
+      "id": "c-handheld-script",
+      "build": 1,
+      "added": "2026-12-24",
+      "area": "Handhelds",
+      "priority": 3,
+      "title": "Script for Trimui / Anbernic (experimental)",
+      "why": "Covers devices that can't run the full app.",
+      "steps": [
+        "Copy CalmCompanion.sh from the latest release into your firmware's apps/ports folder",
+        "Run it from the Apps menu",
+        "Open CalmCompanion/pairing.txt on the SD card"
+      ],
+      "expect": "pairing.txt holds a calmcompanion://pair link with the device's address."
+    }
+  ]
 }

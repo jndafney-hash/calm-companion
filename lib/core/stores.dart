@@ -131,3 +131,23 @@ List<GameInfo> mergeGames(List<GameInfo> games) {
   }
   return by.values.toList();
 }
+
+/// Winhanced's library (all your stores, as Winhanced sees them).
+/// Only these columns; Apps and XCloud rows aren't games.
+const winhancedQuery = '''
+SELECT game_id, source, name, is_installed FROM games
+WHERE coalesce(is_hidden, 0) = 0
+''';
+
+List<GameInfo> parseWinhancedRows(Iterable<List<String>> rows) => [
+  for (final r in rows)
+    if (r.length >= 3 &&
+        r[2].trim().isNotEmpty &&
+        !const {'apps', 'xcloud'}.contains(r[1].toLowerCase()))
+      GameInfo(
+        source: r[1].toLowerCase(),
+        id: r[0],
+        title: r[2].trim(),
+        installed: r.length < 4 || r[3] == '1' || r[3].toLowerCase() == 'true',
+      ),
+];

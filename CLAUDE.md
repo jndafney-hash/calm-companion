@@ -106,3 +106,12 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
   Xbox mode/Steam Input already typed aren't doubled; B pops dialogs.
 - `ccTheme`: buttons ≥ 52 px, list rows 60 px. Keep everything reachable
   by D-pad; avoid typing where possible.
+
+## Build 6: report fixes
+
+- Windows info: PowerShell gets the script with `-EncodedCommand` (UTF-16LE
+  base64) and 60 s; the multi-line `-Command` could send nothing.
+- Steam path from `HKCU\Software\Valve\Steam` `SteamPath` (any drive).
+- Winhanced `%LOCALAPPDATA%\Winhanced\library.db` (read-only, immutable,
+  only game_id/source/name/is_installed; Apps/XCloud skipped). Never touch
+  its session/auth files.
