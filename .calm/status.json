@@ -1,15 +1,26 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T12:45:13Z",
+  "updated": "2026-12-25T05:26:02Z",
   "coming": [
     {
-      "build": 1,
-      "stage": "building",
-      "eta": "~15 min",
+      "build": 14,
+      "stage": "planned",
+      "eta": "~2 h",
       "items": [
-        "First build: Windows, SteamOS/Linux AppImage, Android APK, handheld script",
-        "Pairing QR, device report over Wi-Fi"
+        "Windows: starts with Windows, quietly in the background",
+        "Closing the window keeps cc running",
+        "Updates itself: daily check, installs when you're not gaming"
+      ]
+    },
+    {
+      "build": 15,
+      "stage": "planned",
+      "eta": "~5 h",
+      "items": [
+        "Android: keeps running in the background (quiet notification)",
+        "Android: updates download by themselves, one tap or none to install",
+        "Starts again after a restart"
       ]
     }
   ]
