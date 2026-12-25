@@ -1,27 +1,15 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:57:22Z",
+  "updated": "2026-12-25T22:19:33Z",
   "coming": [
     {
-      "build": 14,
+      "build": 16,
       "stage": "building",
-      "eta": "~20 min",
+      "eta": "~25 min",
       "items": [
-        "Windows: starts with Windows, quietly in the background",
-        "Closing the window keeps cc running",
-        "Updates itself: daily check, installs when you're not gaming"
-      ]
-    },
-    {
-      "build": 15,
-      "stage": "planned",
-      "eta": "~5 h",
-      "items": [
-        "Android: keeps running in the background (quiet notification)",
-        "Android: updates download by themselves",
-        "Sends every installed app, so you can add any of them to a card",
-        "Sends its setup (ROM folders, version, background on) for the status card"
+        "3D printing helper: models from Calm Tasks open in Bambu Studio",
+        "MakerWorld / Printables links open in the PC's browser"
       ]
     }
   ]
