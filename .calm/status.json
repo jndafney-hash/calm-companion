@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:30:58Z",
+  "updated": "2026-12-25T05:57:22Z",
   "coming": [
     {
       "build": 14,
@@ -19,8 +19,9 @@
       "eta": "~5 h",
       "items": [
         "Android: keeps running in the background (quiet notification)",
-        "Android: updates download by themselves, one tap or none to install",
-        "Starts again after a restart"
+        "Android: updates download by themselves",
+        "Sends every installed app, so you can add any of them to a card",
+        "Sends its setup (ROM folders, version, background on) for the status card"
       ]
     }
   ]
