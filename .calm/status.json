@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:26:02Z",
+  "updated": "2026-12-25T05:30:58Z",
   "coming": [
     {
       "build": 14,
-      "stage": "planned",
-      "eta": "~2 h",
+      "stage": "building",
+      "eta": "~20 min",
       "items": [
         "Windows: starts with Windows, quietly in the background",
         "Closing the window keeps cc running",
