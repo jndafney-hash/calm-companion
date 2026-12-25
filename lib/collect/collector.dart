@@ -6,6 +6,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/services.dart';
+
+import 'apps.dart';
 import '../core/report.dart';
 import '../core/stores.dart';
 import 'sqlite_read.dart';
@@ -19,10 +22,14 @@ class CollectSettings {
     required this.deviceId,
     required this.name,
     this.romFolders = const [],
+    this.appFolders = const [],
   });
   final String deviceId;
   final String name;
   final List<String> romFolders;
+
+  /// Build 12: extra folders to look in for emulators.
+  final List<String> appFolders;
 }
 
 Future<DeviceReport> collectReport(
@@ -30,11 +37,21 @@ Future<DeviceReport> collectReport(
   DateTime Function() now = DateTime.now,
 }) async {
   final base = Platform.isWindows
-      ? await _windows()
+      ? await _windows(s.appFolders)
       : Platform.isAndroid
       ? await _android()
       : await _linux();
-  final games = mergeGames([...await steamGames(), ...await ownedGames()]);
+  final steam = await steamGames();
+  final games = mergeGames([...steam, ...await ownedGames()]);
+  // Build 12: emulators and tools bought on Steam (RetroArch…) are apps.
+  final fromSteam = [
+    for (final g in steam)
+      if (g.installed &&
+          steamAppIds.containsKey(g.id) &&
+          !base.apps.any((a) => a.name.toLowerCase() == g.title.toLowerCase()))
+        AppInfo(steamAppIds[g.id]!, null, source: 'steam', path: g.path),
+  ];
+  if (fromSteam.isNotEmpty) base.apps = [...base.apps, ...fromSteam];
   final roms = await scanRomFolders(s.romFolders);
   return DeviceReport(
     at: now(),
@@ -222,6 +239,28 @@ Future<List<AppInfo>> _linuxApps() async {
   return out;
 }
 
+/// Build 12: emulators and gaming apps on this phone or handheld (from
+/// the launcher's app list), with their icons.
+Future<List<AppInfo>> _androidApps() async {
+  try {
+    final r = await const MethodChannel('cc/storage')
+        .invokeMethod<List>('apps', {'pattern': gamingAppWords.join('|')});
+    return [
+      for (final a in r ?? const [])
+        if (a is Map && a['name'] is String)
+          AppInfo(
+            a['name'] as String,
+            a['version'] as String?,
+            source: 'android',
+            path: a['package'] as String?,
+            icon: a['icon'] as String?,
+          ),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
 Future<BaseInfo> _android() async {
   final b = BaseInfo('android');
   Future<String?> prop(String k) async {
@@ -238,6 +277,7 @@ Future<BaseInfo> _android() async {
       await prop('ro.board.platform') ??
       cpuModel(await _read('/proc/cpuinfo') ?? '');
   b.ramMb = memTotalMb(await _read('/proc/meminfo') ?? '');
+  b.apps = await _androidApps();
   b.storage = parseDf(await _run('df', ['-k']) ?? '')
       .where((s) => s.mount == '/data' || s.mount.startsWith('/storage'))
       .toList();
@@ -331,10 +371,6 @@ $up=[int]((Get-Date)-$os.LastBootUpTime).TotalMinutes
 $ErrorActionPreference='SilentlyContinue'
 @(Get-PhysicalDisk | ForEach-Object { $r=$_ | Get-StorageReliabilityCounter; @{name=$_.FriendlyName; status="$($_.HealthStatus)"; wear=$r.Wear; temp=$r.Temperature} }) | ConvertTo-Json -Compress
 ''',
-  'apps': r'''
-$ErrorActionPreference='SilentlyContinue'
-@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -and -not $_.SystemComponent } | ForEach-Object { @{name=$_.DisplayName; version=$_.DisplayVersion} }) | ConvertTo-Json -Compress
-''',
 };
 
 /// How long each part may take (the first run after boot is slow).
@@ -344,7 +380,6 @@ const winPartTimeout = <String, Duration>{
   'battery': Duration(seconds: 30),
   'health': Duration(seconds: 40),
   'disks': Duration(seconds: 45),
-  'apps': Duration(seconds: 45),
 };
 
 /// PowerShell's -EncodedCommand text for [script] (UTF-16LE, base64):
@@ -374,6 +409,53 @@ Future<(Object?, String?)> _winPart(String name) async {
   } catch (_) {
     return (null, '$name: unreadable answer');
   }
+}
+
+Future<Object?> _ps(String script, Duration timeout) async {
+  final out = await _run('powershell', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-EncodedCommand',
+    encodePowerShell(script),
+  ], timeout: timeout);
+  if (out == null || out.isEmpty) return null;
+  try {
+    return jsonDecode(out);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Build 12: every app (installed programs, Start menu, Store, emulator
+/// folders), then the icons of the gaming ones, read from the apps.
+Future<(List<AppInfo>, String?)> winApps(List<String> appFolders) async {
+  final j = await _ps(winAppsScript(appFolders), const Duration(seconds: 50));
+  if (j == null) return (const <AppInfo>[], 'apps: no answer in time');
+  final found = parseWinApps(j);
+  final icons = <String, String>{};
+  final exes = <String>[];
+  for (final p in iconPaths(found)) {
+    if (p.toLowerCase().endsWith('.png')) {
+      // Store apps: their logo file, read as is (small ones only).
+      try {
+        final bytes = await File(p).readAsBytes();
+        if (bytes.length < 90000) icons[p] = base64Encode(bytes);
+      } catch (_) {}
+    } else {
+      exes.add(p);
+    }
+  }
+  if (exes.isNotEmpty) {
+    final r = await _ps(winIconsScript(exes), const Duration(seconds: 30));
+    if (r is Map) {
+      r.forEach((k, v) {
+        if (k is String && v is String) icons[k] = v;
+      });
+    }
+  }
+  return (mergeApps(found, icons), null);
 }
 
 /// [b] filled from each part's JSON ([parts]: name → decoded answer).
@@ -426,18 +508,17 @@ void applyWinParts(BaseInfo b, Map<String, Object?> parts) {
   if (parts['health'] is Map || parts['disks'] != null) {
     b.health = parseWinHealth(h);
   }
-  final names = <String>{};
-  b.apps = [
-    for (final a in asList(parts['apps']))
-      if (a is Map && a['name'] is String && names.add(a['name'] as String))
-        AppInfo(a['name'] as String, a['version'] as String?),
-  ];
+  // Build 12: apps (with icons) come from [winApps], not a part.
 }
 
-Future<BaseInfo> _windows() async {
+Future<BaseInfo> _windows(List<String> appFolders) async {
   final b = BaseInfo('windows');
   final names = winParts.keys.toList();
+  final appsRun = winApps(appFolders);
   final got = await Future.wait(names.map(_winPart));
+  final (apps, appsProblem) = await appsRun;
+  b.apps = apps;
+  if (appsProblem != null) b.problems.add(appsProblem);
   final parts = <String, Object?>{};
   for (final (i, r) in got.indexed) {
     parts[names[i]] = r.$1;
@@ -536,6 +617,7 @@ Future<List<GameInfo>> steamGames() async {
             title: m.title,
             sizeMb: m.sizeMb,
             installed: m.installed,
+            path: lib,
           );
         }
       } catch (_) {}

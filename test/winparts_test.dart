@@ -31,10 +31,6 @@ void main() {
         },
         'health': null, // timed out
         'disks': null,
-        'apps': [
-          {'name': 'RetroArch', 'version': '1.20'},
-          {'name': 'RetroArch', 'version': '1.20'},
-        ],
       });
       expect(b.family, 'Legion Go 2 8AHP2');
       expect(b.gpu, contains('890M'));
@@ -43,7 +39,8 @@ void main() {
       expect(b.battery!.designWh, 74);
       expect(b.battery!.healthPercent, 92);
       expect(b.health, isNull);
-      expect(b.apps, hasLength(1));
+      // Build 12: apps come from winApps (with icons), not a part.
+      expect(b.apps, isEmpty);
     },
   );
 

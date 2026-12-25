@@ -75,3 +75,13 @@ when new) and `problems` (parts of the check that failed this time, e.g.
 `"disks: no answer in time"`). On Windows the check runs as separate
 parts with their own time limits, so one slow part no longer empties the
 rest.
+
+Build 12 (optional, protocol stays 1): gaming apps in `apps` carry
+`source` (`installed`, `start`, `store`, `folder`, `steam`, `android`),
+`path` (exe, folder or Android package) and `icon` (the app's own icon,
+a small PNG, base64). Windows looks in installed programs, Start menu
+shortcuts, Microsoft Store apps, EmuDeck / RetroBat / LaunchBox /
+RetroArch folders and the folders added under "Emulator folders";
+Android lists launcher apps. Other installed programs come as before
+(name and version only). Games carry `path`: the library folder they're
+installed in, so the phone can tell which drive they're on.

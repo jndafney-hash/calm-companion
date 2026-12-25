@@ -13,14 +13,19 @@ class CompanionSettings {
     required this.token,
     required this.name,
     List<String>? romFolders,
+    List<String>? appFolders,
     List<TrustedNetwork>? trusted,
   }) : romFolders = romFolders ?? [],
+       appFolders = appFolders ?? [],
        trusted = trusted ?? [];
 
   String deviceId;
   String token;
   String name;
   List<String> romFolders;
+
+  /// Build 12: extra folders to look in for emulators (Windows).
+  List<String> appFolders;
 
   /// Phone hotspots let through the firewall (build 3).
   List<TrustedNetwork> trusted;
@@ -30,6 +35,7 @@ class CompanionSettings {
     'token': token,
     'name': name,
     'romFolders': romFolders,
+    'appFolders': appFolders,
     'trusted': [for (final t in trusted) t.toJson()],
   };
 
@@ -53,6 +59,10 @@ class CompanionSettings {
               : defaultName,
           romFolders: [
             for (final f in (j['romFolders'] as List?) ?? const [])
+              if (f is String) f,
+          ],
+          appFolders: [
+            for (final f in (j['appFolders'] as List?) ?? const [])
               if (f is String) f,
           ],
           trusted: [

@@ -67,6 +67,38 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(out)
                     }
+                    "apps" -> {
+                        // Build 12: launcher apps whose name or package looks
+                        // like a gaming app, with a small PNG of the icon.
+                        val re = Regex(call.argument<String>("pattern") ?: "^$", RegexOption.IGNORE_CASE)
+                        Thread {
+                            val out = ArrayList<Map<String, Any?>>()
+                            try {
+                                val pm = packageManager
+                                val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                @Suppress("DEPRECATION")
+                                val list = pm.queryIntentActivities(launcher, 0)
+                                val seen = HashSet<String>()
+                                for (ri in list) {
+                                    val pkg = ri.activityInfo.packageName
+                                    val label = ri.loadLabel(pm).toString()
+                                    if (!re.containsMatchIn(label) && !re.containsMatchIn(pkg)) continue
+                                    if (!seen.add(pkg) || out.size >= 40) continue
+                                    val version = try {
+                                        @Suppress("DEPRECATION")
+                                        pm.getPackageInfo(pkg, 0).versionName
+                                    } catch (_: Exception) { null }
+                                    out.add(mapOf(
+                                        "name" to label,
+                                        "package" to pkg,
+                                        "version" to version,
+                                        "icon" to iconPng(ri.loadIcon(pm))
+                                    ))
+                                }
+                            } catch (_: Exception) {}
+                            runOnUiThread { result.success(out) }
+                        }.start()
+                    }
                     "installApk" -> {
                         // Only our own update file in the app's cache.
                         val path = call.argument<String>("path") ?: ""
@@ -87,5 +119,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** An app icon as a 96 px PNG, base64 (null if it can't be drawn). */
+    private fun iconPng(d: android.graphics.drawable.Drawable?): String? = try {
+        if (d == null) null else {
+            val bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            d.setBounds(0, 0, 96, 96)
+            d.draw(c)
+            val out = java.io.ByteArrayOutputStream()
+            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        }
+    } catch (_: Exception) {
+        null
     }
 }

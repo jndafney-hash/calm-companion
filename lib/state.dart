@@ -75,6 +75,7 @@ class CompanionState extends ChangeNotifier {
         deviceId: settings.deviceId,
         name: settings.name,
         romFolders: settings.romFolders,
+        appFolders: settings.appFolders,
       ),
     );
     lastReport = r;
@@ -103,6 +104,24 @@ class CompanionState extends ChangeNotifier {
     final p = path.trim();
     if (p.isEmpty || settings.romFolders.contains(p)) return;
     settings.romFolders = [...settings.romFolders, p];
+    await settings.save(file);
+    await refresh();
+  }
+
+  /// Build 12: one more place to look for emulators.
+  Future<void> addAppFolder(String path) async {
+    final p = path.trim();
+    if (p.isEmpty || settings.appFolders.contains(p)) return;
+    settings.appFolders = [...settings.appFolders, p];
+    await settings.save(file);
+    await refresh();
+  }
+
+  Future<void> removeAppFolder(String path) async {
+    settings.appFolders = [
+      for (final f in settings.appFolders)
+        if (f != path) f,
+    ];
     await settings.save(file);
     await refresh();
   }

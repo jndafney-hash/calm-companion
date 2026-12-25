@@ -155,14 +155,32 @@ class HealthInfo {
 }
 
 class AppInfo {
-  const AppInfo(this.name, [this.version]);
+  const AppInfo(this.name, this.version, {this.source, this.path, this.icon});
   final String name;
   final String? version;
 
-  Map<String, Object?> toJson() => {'name': name, 'version': ?version};
+  /// Build 12, gaming apps only: where it was found (installed, start,
+  /// store, folder, steam, android), its exe or package, and its own icon
+  /// as a small PNG (base64).
+  final String? source;
+  final String? path;
+  final String? icon;
 
-  static AppInfo fromJson(Map<String, Object?> j) =>
-      AppInfo('${j['name'] ?? ''}', j['version'] as String?);
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'version': ?version,
+    'source': ?source,
+    'path': ?path,
+    'icon': ?icon,
+  };
+
+  static AppInfo fromJson(Map<String, Object?> j) => AppInfo(
+    '${j['name'] ?? ''}',
+    j['version'] as String?,
+    source: j['source'] as String?,
+    path: j['path'] as String?,
+    icon: j['icon'] as String?,
+  );
 }
 
 class GameInfo {
@@ -172,6 +190,7 @@ class GameInfo {
     required this.title,
     this.sizeMb,
     this.installed = true,
+    this.path,
   });
   final String source;
   final String id;
@@ -179,12 +198,16 @@ class GameInfo {
   final int? sizeMb;
   final bool installed;
 
+  /// Build 12: the library folder it's installed in (tells the drive).
+  final String? path;
+
   Map<String, Object?> toJson() => {
     'source': source,
     'id': id,
     'title': title,
     'sizeMb': ?sizeMb,
     'installed': installed,
+    'path': ?path,
   };
 
   static GameInfo fromJson(Map<String, Object?> j) => GameInfo(
@@ -193,6 +216,7 @@ class GameInfo {
     title: '${j['title'] ?? ''}',
     sizeMb: _int(j['sizeMb']),
     installed: j['installed'] != false,
+    path: j['path'] as String?,
   );
 }
 

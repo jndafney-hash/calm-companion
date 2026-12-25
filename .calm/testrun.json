@@ -1,6 +1,64 @@
 {
-  "rev": 8,
+  "rev": 9,
   "cases": [
+    {
+      "id": "cc-app-icons",
+      "build": 12,
+      "added": "2026-12-25",
+      "area": "Report",
+      "priority": 1,
+      "title": "Emulators and tools found with their real icons",
+      "why": "RetroArch didn't show up because it wasn't in Windows' installed programs",
+      "steps": [
+        "Update cc on the Legion Go to build 12",
+        "Press Refresh",
+        "In Calm Tasks open the Legion Go and press Check now"
+      ],
+      "expect": "RetroArch and your other emulators, tools and stores show on the device page with the same icons they have on the Legion Go"
+    },
+    {
+      "id": "cc-app-folders",
+      "build": 12,
+      "added": "2026-12-25",
+      "area": "Report",
+      "priority": 2,
+      "title": "Look for emulators in another folder",
+      "why": "Some emulators live in a folder cc doesn't know about",
+      "steps": [
+        "In cc on Windows, find Emulator folders",
+        "Press + and pick the folder",
+        "Press Check now in Calm Tasks"
+      ],
+      "expect": "Emulators in that folder show up on the device page"
+    },
+    {
+      "id": "cc-android-apps",
+      "build": 12,
+      "added": "2026-12-25",
+      "area": "Report",
+      "priority": 2,
+      "title": "Android emulators found too",
+      "why": "See what's on the phone or handheld at a glance",
+      "steps": [
+        "Update cc on an Android device",
+        "In Calm Tasks press Check now for it"
+      ],
+      "expect": "Emulator apps like RetroArch or Dolphin show with their icons"
+    },
+    {
+      "id": "cc-game-drive",
+      "build": 12,
+      "added": "2026-12-25",
+      "area": "Report",
+      "priority": 2,
+      "title": "Games know which drive they're on",
+      "why": "The device page shows C: or SD on each game",
+      "steps": [
+        "Install a Steam game to the SD card",
+        "Press Check now in Calm Tasks"
+      ],
+      "expect": "That game shows SD on the device page shelf"
+    },
     {
       "id": "cc-split-scan",
       "build": 11,
@@ -40,7 +98,7 @@
       "why": "See how the handheld is doing from Calm Tasks",
       "steps": [
         "Update cc and press Refresh",
-        "Open the device in Calm Tasks \u203a Gaming"
+        "Open the device in Calm Tasks › Gaming"
       ],
       "expect": "Temperatures, free RAM, uptime, battery cycles and disk health show (whatever Windows gives)"
     },
@@ -128,7 +186,7 @@
         "Turn on your phone's hotspot and connect the PC to it",
         "In Calm Companion tap Refresh",
         "Under Phone hotspot tap Trust this network (my hotspot) and say Yes to Windows",
-        "In Calm Tasks: Gaming \u203a your PC \u203a check it"
+        "In Calm Tasks: Gaming › your PC › check it"
       ],
       "expect": "Windows asks once. The card says the hotspot is trusted, and Calm Tasks reads the PC over the hotspot."
     },
@@ -157,7 +215,7 @@
       "steps": [
         "On the PC, open GOG Galaxy once so it's signed in",
         "Open Calm Companion (build 2)",
-        "In Calm Tasks, open Gaming \u203a Stores and refresh the PC"
+        "In Calm Tasks, open Gaming › Stores and refresh the PC"
       ],
       "expect": "Your GOG games are listed, plus PlayStation, Epic or Xbox games if you linked those stores inside Galaxy."
     },
@@ -202,7 +260,7 @@
         "Install from the latest release on a device (Windows zip, AppImage, or APK)",
         "Open Calm Companion"
       ],
-      "expect": "Purple header with the device's name, maker/model and system, \"\u25cf Ready for Calm Tasks\", and What it sends filled in: system, chip, memory, battery, storage bars, and counts for Steam games, ROMs and apps."
+      "expect": "Purple header with the device's name, maker/model and system, \"● Ready for Calm Tasks\", and What it sends filled in: system, chip, memory, battery, storage bars, and counts for Steam games, ROMs and apps."
     },
     {
       "id": "c-pair-qr",
@@ -245,7 +303,7 @@
         "Enter your ROMs folder (e.g. the Emulation/roms folder on the Deck's SD card)",
         "Look at the ROMs chip"
       ],
-      "expect": "The folder is listed and the ROMs count goes up. Remove it with \u00d7."
+      "expect": "The folder is listed and the ROMs count goes up. Remove it with ×."
     },
     {
       "id": "c-rename",

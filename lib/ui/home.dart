@@ -140,6 +140,45 @@ class HomeScreen extends StatelessWidget {
                             ],
                           ),
                   ),
+                  // Build 12: emulators kept somewhere cc doesn't look.
+                  if (Platform.isWindows)
+                    _Card(
+                      title: 'Emulator folders',
+                      action: IconButton(
+                        key: const ValueKey('add-app-folder'),
+                        tooltip: 'Look in another folder',
+                        icon: const Icon(Icons.add_rounded),
+                        onPressed: () async {
+                          final path = await pickFolder(context);
+                          if (path != null) await state.addAppFolder(path);
+                        },
+                      ),
+                      child: state.settings.appFolders.isEmpty
+                          ? const Text(
+                              'cc already looks in installed programs, the '
+                              'Start menu, Steam, Store apps and EmuDeck / '
+                              'RetroBat / LaunchBox folders. Add a folder '
+                              'if your emulators live somewhere else.',
+                            )
+                          : Column(
+                              children: [
+                                for (final f in state.settings.appFolders)
+                                  ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const Icon(
+                                      Icons.sports_esports_rounded,
+                                    ),
+                                    title: Text(f),
+                                    trailing: IconButton(
+                                      tooltip: 'Remove',
+                                      icon: const Icon(Icons.close_rounded),
+                                      onPressed: () => state.removeAppFolder(f),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                    ),
                   if (Platform.isWindows)
                     _Card(
                       title: 'Phone hotspot',
