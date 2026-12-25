@@ -2,7 +2,12 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:async';
+
+import 'collect/autostart.dart';
 import 'collect/collector.dart';
+import 'collect/updater.dart';
+import 'core/auto_update.dart';
 import 'core/pairing.dart';
 import 'core/report.dart';
 import 'core/settings.dart';
@@ -18,9 +23,18 @@ String get deviceKind => Platform.isWindows
 
 /// Everything the screen shows, and the server behind it.
 class CompanionState extends ChangeNotifier {
-  CompanionState(this.settings, this.file);
+  CompanionState(this.settings, this.file, {this.appBuild = 0});
   final CompanionSettings settings;
   final File file;
+
+  /// This build (0 = a local build: never updates itself).
+  final int appBuild;
+
+  /// Build 14: an update that's downloaded, waiting for you to stop
+  /// playing.
+  File? _pending;
+  int? pendingBuild;
+  Timer? _autoTimer;
   late final CompanionServer server;
   String? address;
   DateTime? lastAsked;
@@ -67,6 +81,67 @@ class CompanionState extends ChangeNotifier {
     await server.start();
     address = await localAddress();
     refresh();
+    // Build 14: keep cc starting at sign-in from wherever it is now, and
+    // check for updates a little after start, then hourly (a check only
+    // goes online once a day).
+    if (Platform.isWindows) {
+      unawaited(Background.startWithWindows(settings.startWithWindows));
+    }
+    _autoTimer = Timer(const Duration(minutes: 2), () {
+      autoUpdate();
+      _autoTimer = Timer.periodic(
+        const Duration(hours: 1),
+        (_) => autoUpdate(),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Systems where cc can replace itself without you (Android: build 15).
+  bool get canSelfUpdate =>
+      Platform.isWindows ||
+      (Platform.isLinux && Platform.environment['APPIMAGE'] != null);
+
+  /// Once a day: look for a newer cc, download it, and install it when no
+  /// game is running. cc restarts in the background by itself.
+  Future<void> autoUpdate() async {
+    if (!settings.autoUpdate || appBuild == 0 || !canSelfUpdate) return;
+    var f = _pending;
+    if (f == null) {
+      final now = DateTime.now();
+      if (!shouldCheck(settings.lastUpdateCheck, now)) return;
+      final u = await Updater.check();
+      settings.lastUpdateCheck = now;
+      await settings.save(file);
+      notifyListeners();
+      if (u == null || u.build <= appBuild) return;
+      f = await Updater.download(u, (_) {});
+      if (f == null) return;
+      _pending = f;
+      pendingBuild = u.build;
+      notifyListeners();
+    }
+    if (await Background.playing()) return; // try again in an hour
+    await Updater.install(f, background: true);
+  }
+
+  Future<void> setStartWithWindows(bool on) async {
+    settings.startWithWindows = on;
+    await settings.save(file);
+    notifyListeners();
+    await Background.startWithWindows(on);
+  }
+
+  Future<void> setAutoUpdate(bool on) async {
+    settings.autoUpdate = on;
+    await settings.save(file);
+    notifyListeners();
+    if (on) unawaited(autoUpdate());
   }
 
   Future<DeviceReport> _collect() async {

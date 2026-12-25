@@ -19,7 +19,7 @@ Future<void> main() async {
     file,
     defaultName: Platform.localHostname,
   );
-  final state = CompanionState(settings, file);
+  final state = CompanionState(settings, file, appBuild: appBuild);
   await state.start();
   runApp(CompanionApp(state: state));
 }

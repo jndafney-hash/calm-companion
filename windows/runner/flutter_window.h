@@ -8,6 +8,11 @@
 
 #include "win32_window.h"
 
+// Build 14: tray icon messages, and "show yourself" from a second copy.
+constexpr UINT kTrayMessage = WM_APP + 1;
+constexpr UINT kShowMessage = WM_APP + 2;
+extern bool g_start_hidden;
+
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:
@@ -25,6 +30,12 @@ class FlutterWindow : public Win32Window {
  private:
   // The project to run.
   flutter::DartProject project_;
+
+  void AddTrayIcon();
+  void RemoveTrayIcon();
+  void ShowFromTray();
+  void TrayMenu();
+  UINT taskbar_created_ = 0;
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;

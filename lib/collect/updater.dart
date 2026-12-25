@@ -83,7 +83,8 @@ class Updater {
 
   /// Installs [f] and restarts cc. Returns a message when it can't
   /// ([needsAllow] when Android must allow installs from cc first).
-  static Future<String?> install(File f) async {
+  /// [background]: start the new cc quietly (an automatic update).
+  static Future<String?> install(File f, {bool background = false}) async {
     if (Platform.isWindows) {
       // PowerShell single-quoted strings: a ' is written twice.
       String q(String v) => v.replaceAll("'", "''");
@@ -99,7 +100,7 @@ Start-Sleep -Milliseconds 500
 if (Test-Path \$tmp) { Remove-Item \$tmp -Recurse -Force }
 Expand-Archive -LiteralPath '$zip' -DestinationPath \$tmp -Force
 Copy-Item -Path (Join-Path \$tmp '*') -Destination '$dir' -Recurse -Force
-Start-Process -FilePath '$exe'
+Start-Process -FilePath '$exe'${background ? " -ArgumentList '--background'" : ''}
 ''');
       await Process.start('powershell', [
         '-NoProfile',
@@ -131,7 +132,9 @@ Start-Process -FilePath '$exe'
       await f.copy('$image.new');
       await Process.run('chmod', ['+x', '$image.new']);
       await File('$image.new').rename(image);
-      await Process.start(image, [], mode: ProcessStartMode.detached);
+      await Process.start(image, [
+        if (background) '--background',
+      ], mode: ProcessStartMode.detached);
       exit(0);
     }
     return 'Updates aren\'t supported here';

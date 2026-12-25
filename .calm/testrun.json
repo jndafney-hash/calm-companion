@@ -1,6 +1,79 @@
 {
-  "rev": 10,
+  "rev": 11,
   "cases": [
+    {
+      "id": "cc-bg-tray",
+      "build": 14,
+      "added": "2026-12-25",
+      "area": "Windows",
+      "priority": 1,
+      "title": "Closing cc keeps it running in the tray",
+      "why": "Your phone can reach cc any time without the window open",
+      "steps": [
+        "Open cc on the Legion Go",
+        "Close the window",
+        "Look for the cc icon by the clock (it may be under the ^ arrow)",
+        "On your phone, open Gaming and pull to refresh"
+      ],
+      "expect": "cc stays in the tray and your phone still gets fresh device info; clicking the tray icon opens the window again"
+    },
+    {
+      "id": "cc-bg-startup",
+      "build": 14,
+      "added": "2026-12-25",
+      "area": "Windows",
+      "priority": 1,
+      "title": "cc starts with Windows, quietly",
+      "why": "No need to remember to open it",
+      "steps": [
+        "Make sure Start with Windows is on (In the background card)",
+        "Restart the Legion Go and sign in",
+        "Don't open cc"
+      ],
+      "expect": "No cc window opens, but the tray icon is there and your phone can refresh"
+    },
+    {
+      "id": "cc-bg-one",
+      "build": 14,
+      "added": "2026-12-25",
+      "area": "Windows",
+      "priority": 2,
+      "title": "Opening cc again shows the one already running",
+      "why": "Only one cc at a time",
+      "steps": [
+        "With cc in the tray, open cc again from where you start it"
+      ],
+      "expect": "The running cc's window comes up; no second copy or second tray icon"
+    },
+    {
+      "id": "cc-auto-update",
+      "build": 14,
+      "added": "2026-12-25",
+      "area": "Updates",
+      "priority": 1,
+      "title": "cc updates itself, never mid-game",
+      "why": "Always on the latest build without doing anything",
+      "steps": [
+        "Leave cc running with Update by itself on",
+        "When build 15 comes out, play a Steam game for a bit, then quit it",
+        "Wait up to an hour"
+      ],
+      "expect": "While the game runs it says the update is ready; after you quit, cc updates and is back in the tray on the new build"
+    },
+    {
+      "id": "cc-bg-quit",
+      "build": 14,
+      "added": "2026-12-25",
+      "area": "Windows",
+      "priority": 3,
+      "title": "Quit from the tray icon",
+      "why": "A way to really stop cc",
+      "steps": [
+        "Right-click the cc tray icon",
+        "Pick Quit"
+      ],
+      "expect": "cc closes and the tray icon goes away"
+    },
     {
       "id": "cc-android-update-installs",
       "build": 13,

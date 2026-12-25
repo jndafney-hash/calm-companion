@@ -13,9 +13,10 @@ hobby page) over the home Wi-Fi. Flutter, one codebase.
 - **Protocol:** `PROTOCOL.md` (pairing link, `/v1/hello`, `/v1/report`,
   report JSON). Calm Tasks keeps a copy: change both together and bump
   `protocol`.
-- **Privacy:** LAN only, never the internet (one exception, build 9: the
-  Check for updates button fetches cc's own `version.json` + build from
-  github.com; nothing about the device is sent). `/v1/report` needs the
+- **Privacy:** LAN only, never the internet (one exception, build 9: cc's
+  own `version.json` + build from github.com, on Check for updates and,
+  build 14, once a day when "Update by itself" is on; nothing about the
+  device is sent). `/v1/report` needs the
   pairing token (`Authorization: Bearer`, constant-time compare).
   "Forget paired phones" makes a new token. Never log the token.
   Everything the collectors read is read-only.
@@ -70,6 +71,11 @@ States: `question` (with `question`), `working`, `idle`; plus `session`
 (this chat's https://claude.ai/code/… link), `updated` (UTC ISO) and
 optional `coming: [{build, stage, eta, items}]`. Commit it on its own
 (CI ignores `.calm/**`). No secrets or personal data (public repo).
+Renders (mockups to review): picture at `.calm/renders/<id>.webp|png|jpg`
+(< ~500 KB, new id per change) + `"renders": [{id, title, image, options[],
+about, build, added}]` in the note, committed together; Calm Tasks shows a
+blue ✋ and the answer comes back in chat ("🖼️ Render answer: …"). Take the
+entry off once answered. Mockups only, nothing personal.
 
 ## Calm Tasks Test Run (`.calm/testrun.json`)
 
@@ -146,3 +152,21 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
   roots of getExternalFilesDirs before Android 11) → `androidVolumes()`;
   the picker adds them (listing /storage is often refused).
 - SteamOS: /run/media/<card> (newer) and /run/media/deck/<card> (older).
+
+## Build 14: background + updates itself
+
+- Windows runner: one copy (`Local\\CalmCompanionOne` mutex; a second
+  start posts `kShowMessage` to the first), tray icon (Shell_NotifyIcon,
+  click = show, right-click = Open / Quit, re-added on TaskbarCreated),
+  WM_CLOSE hides, `--background` = never shows at start.
+- `collect/autostart.dart` `Background`: HKCU Run value `CalmCompanion` =
+  `"<exe>" --background` (rewritten each start, removed when off);
+  `playing()` = Steam `RunningAppID` != 0 (reg on Windows, registry.vdf on
+  Linux).
+- `CompanionState.autoUpdate()`: 2 min after start, then hourly; online
+  only when `shouldCheck` (20 h). Downloads, then installs when not
+  playing (`Updater.install(background: true)` restarts with
+  `--background`). Windows + AppImage only; Android is build 15. Local
+  builds (appBuild 0) never update.
+- Settings: `startWithWindows`, `autoUpdate` (both default on),
+  `lastUpdateCheck`. Home: "In the background" card.

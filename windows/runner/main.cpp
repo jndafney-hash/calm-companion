@@ -5,6 +5,10 @@
 #include "flutter_window.h"
 #include "utils.h"
 
+// Build 14: started by Windows at sign-in (--background): no window, just
+// the tray icon. Read by FlutterWindow.
+bool g_start_hidden = false;
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // Attach to console when present (e.g., 'flutter run') or create a
@@ -21,6 +25,27 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
+
+  for (const auto& a : command_line_arguments) {
+    if (a == "--background") g_start_hidden = true;
+  }
+
+  // Build 14: one cc at a time. Opening it again shows the one running
+  // (unless this is the sign-in start, which then just leaves).
+  HANDLE single = ::CreateMutexW(nullptr, TRUE, L"Local\\CalmCompanionOne");
+  if (single && ::GetLastError() == ERROR_ALREADY_EXISTS) {
+    if (!g_start_hidden) {
+      HWND other = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW",
+                                 L"Calm Companion");
+      if (other) {
+        ::AllowSetForegroundWindow(ASFW_ANY);
+        ::PostMessageW(other, kShowMessage, 0, 0);
+      }
+    }
+    ::CloseHandle(single);
+    ::CoUninitialize();
+    return EXIT_SUCCESS;
+  }
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 

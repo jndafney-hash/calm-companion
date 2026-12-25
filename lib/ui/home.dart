@@ -184,6 +184,12 @@ class HomeScreen extends StatelessWidget {
                       title: 'Phone hotspot',
                       child: _Hotspot(state: state),
                     ),
+                  // Build 14: runs quietly and keeps itself up to date.
+                  if (state.canSelfUpdate || Platform.isWindows)
+                    _Card(
+                      title: 'In the background',
+                      child: _Background(state: state),
+                    ),
                   _Card(
                     title: 'Privacy',
                     child: Column(
@@ -192,7 +198,9 @@ class HomeScreen extends StatelessWidget {
                         const Text(
                           'Only phones that scanned the code can read this '
                           'device\'s details, and only over your own Wi-Fi. '
-                          'Nothing is sent to the internet (cc only goes online when you press Check for updates).',
+                          'Nothing about you is sent to the internet. cc only goes online to '
+                          'fetch its own updates: once a day if "Update by itself" is on, or '
+                          'when you press Check for updates.',
                         ),
                         const SizedBox(height: 6),
                         OutlinedButton.icon(
@@ -611,3 +619,59 @@ class _Hotspot extends StatelessWidget {
     );
   }
 }
+
+/// Build 14: start with Windows, update by itself.
+class _Background extends StatelessWidget {
+  const _Background({required this.state});
+  final CompanionState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state.settings;
+    final last = s.lastUpdateCheck;
+    final checked = last == null
+        ? 'Not checked yet'
+        : 'Last checked ${_ago(DateTime.now().difference(last))}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (Platform.isWindows) ...[
+          const Text(
+            'Closing this window keeps cc running in the tray (by the clock), '
+            'so your phone can always reach it. Quit from the tray icon.',
+          ),
+          SwitchListTile(
+            key: const ValueKey('start-with-windows'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Start with Windows'),
+            subtitle: const Text('Quietly, with no window'),
+            value: s.startWithWindows,
+            onChanged: state.setStartWithWindows,
+          ),
+        ],
+        if (state.canSelfUpdate)
+          SwitchListTile(
+            key: const ValueKey('auto-update'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Update by itself'),
+            subtitle: Text(
+              state.pendingBuild != null
+                  ? 'Build ${state.pendingBuild} is ready: it installs once '
+                        'you stop playing'
+                  : 'Once a day, never while a game is running · $checked',
+            ),
+            value: s.autoUpdate,
+            onChanged: state.setAutoUpdate,
+          ),
+      ],
+    );
+  }
+}
+
+String _ago(Duration d) => d.inMinutes < 2
+    ? 'just now'
+    : d.inHours < 1
+    ? '${d.inMinutes} min ago'
+    : d.inDays < 1
+    ? '${d.inHours} h ago'
+    : '${d.inDays} d ago';

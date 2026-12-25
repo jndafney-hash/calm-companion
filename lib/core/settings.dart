@@ -15,6 +15,9 @@ class CompanionSettings {
     List<String>? romFolders,
     List<String>? appFolders,
     List<TrustedNetwork>? trusted,
+    this.startWithWindows = true,
+    this.autoUpdate = true,
+    this.lastUpdateCheck,
   }) : romFolders = romFolders ?? [],
        appFolders = appFolders ?? [],
        trusted = trusted ?? [];
@@ -30,6 +33,13 @@ class CompanionSettings {
   /// Phone hotspots let through the firewall (build 3).
   List<TrustedNetwork> trusted;
 
+  /// Build 14: start at sign-in in the background (Windows).
+  bool startWithWindows;
+
+  /// Build 14: check once a day and install by itself when not playing.
+  bool autoUpdate;
+  DateTime? lastUpdateCheck;
+
   Map<String, Object?> toJson() => {
     'deviceId': deviceId,
     'token': token,
@@ -37,6 +47,10 @@ class CompanionSettings {
     'romFolders': romFolders,
     'appFolders': appFolders,
     'trusted': [for (final t in trusted) t.toJson()],
+    'startWithWindows': startWithWindows,
+    'autoUpdate': autoUpdate,
+    if (lastUpdateCheck != null)
+      'lastUpdateCheck': lastUpdateCheck!.toUtc().toIso8601String(),
   };
 
   static Future<CompanionSettings> load(
@@ -69,6 +83,11 @@ class CompanionSettings {
             for (final t in (j['trusted'] as List?) ?? const [])
               ?TrustedNetwork.fromJson(t),
           ],
+          startWithWindows: j['startWithWindows'] != false,
+          autoUpdate: j['autoUpdate'] != false,
+          lastUpdateCheck: j['lastUpdateCheck'] is String
+              ? DateTime.tryParse(j['lastUpdateCheck'] as String)
+              : null,
         );
       }
     } catch (_) {}
