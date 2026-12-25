@@ -67,3 +67,11 @@ itself. Windows: thermal zones, CPU load, free RAM, uptime, battery cycle
 count, each physical disk's health status (+ wear and temperature where
 Windows gives them). Linux/SteamOS: hwmon temperatures, MemAvailable,
 uptime, battery cycles. Android: battery temperature, free RAM, uptime.
+
+Build 11 (optional, protocol stays 1): `family` (the maker's model name,
+e.g. "Legion Go 2 8AHP2", when `model` is only a type number), `gpu`,
+`display` (`{"width","height","refreshHz"}`), `battery.designWh` (size
+when new) and `problems` (parts of the check that failed this time, e.g.
+`"disks: no answer in time"`). On Windows the check runs as separate
+parts with their own time limits, so one slow part no longer empties the
+rest.

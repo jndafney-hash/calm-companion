@@ -45,6 +45,10 @@ Future<DeviceReport> collectReport(
     osVersion: base.osVersion,
     maker: base.maker,
     model: base.model,
+    family: base.family,
+    gpu: base.gpu,
+    display: base.display,
+    problems: base.problems,
     cpu: base.cpu,
     ramMb: base.ramMb,
     storage: base.storage,
@@ -56,11 +60,16 @@ Future<DeviceReport> collectReport(
   );
 }
 
-class _Base {
-  _Base(this.kind);
+/// What the system check found (before games and ROMs are added).
+class BaseInfo {
+  BaseInfo(this.kind);
   final String kind;
-  String? os, osVersion, maker, model, cpu;
+  String? os, osVersion, maker, model, cpu, family, gpu;
   int? ramMb;
+  DisplayInfo? display;
+
+  /// Parts of the check that failed this time ("disks: no answer in time").
+  final problems = <String>[];
   List<StorageInfo> storage = const [];
   BatteryInfo? battery;
   HealthInfo? health;
@@ -92,14 +101,15 @@ Future<String?> _run(
   }
 }
 
-Future<_Base> _linux() async {
+Future<BaseInfo> _linux() async {
   final osr = parseOsRelease(await _read('/etc/os-release') ?? '');
   final steamOs = (osr['ID'] ?? '') == 'steamos';
-  final b = _Base(steamOs ? 'steamos' : 'linux');
+  final b = BaseInfo(steamOs ? 'steamos' : 'linux');
   b.os = osr['PRETTY_NAME'] ?? osr['NAME'];
   b.osVersion = osr['VERSION_ID'] ?? osr['BUILD_ID'];
   b.maker = await _read('/sys/devices/virtual/dmi/id/sys_vendor');
   b.model = await _read('/sys/devices/virtual/dmi/id/product_name');
+  b.family = await _read('/sys/devices/virtual/dmi/id/product_family');
   b.cpu = cpuModel(await _read('/proc/cpuinfo') ?? '');
   b.ramMb = memTotalMb(await _read('/proc/meminfo') ?? '');
   b.storage = parseDf(await _run('df', ['-kP']) ?? '');
@@ -212,8 +222,8 @@ Future<List<AppInfo>> _linuxApps() async {
   return out;
 }
 
-Future<_Base> _android() async {
-  final b = _Base('android');
+Future<BaseInfo> _android() async {
+  final b = BaseInfo('android');
   Future<String?> prop(String k) async {
     final v = await _run('getprop', [k]);
     return v == null || v.isEmpty ? null : v;
@@ -282,78 +292,162 @@ HealthInfo parseWinHealth(Map<String, Object?> h) {
   );
 }
 
-/// One PowerShell call returning JSON: OS, model, CPU, RAM, disks, battery.
-const _winScript = r'''
+/// Build 11: the Windows check in small parts, each with its own time
+/// limit, run side by side, so one slow part (disk health without admin
+/// can take a minute) no longer loses CPU, RAM, drives, battery and apps.
+/// A part that fails is named in the report's `problems`.
+const winParts = <String, String>{
+  'system': r'''
 $ErrorActionPreference='SilentlyContinue'
 $os=Get-CimInstance Win32_OperatingSystem
 $cs=Get-CimInstance Win32_ComputerSystem
+$p=Get-CimInstance Win32_ComputerSystemProduct
 $cpu=(Get-CimInstance Win32_Processor | Select-Object -First 1).Name
-$disks=@(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Object { @{mount=$_.DeviceID; totalMb=[int64]($_.Size/1MB); freeMb=[int64]($_.FreeSpace/1MB)} })
+$v=@(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -notlike 'Microsoft*' -and $_.Name -notlike '*Virtual*' })
+$g=$v | Select-Object -First 1
+@{os=$os.Caption; osVersion=$os.Version; maker=$cs.Manufacturer; model=$cs.Model; family=if($cs.SystemFamily){$cs.SystemFamily}else{$p.Version}; cpu=$cpu; ramMb=[int64]($cs.TotalPhysicalMemory/1MB); gpu=$g.Name; width=$g.CurrentHorizontalResolution; height=$g.CurrentVerticalResolution; hz=$g.CurrentRefreshRate} | ConvertTo-Json -Compress
+''',
+  'drives': r'''
+$ErrorActionPreference='SilentlyContinue'
+@(Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Object { @{mount=$_.DeviceID; totalMb=[int64]($_.Size/1MB); freeMb=[int64]($_.FreeSpace/1MB)} }) | ConvertTo-Json -Compress
+''',
+  'battery': r'''
+$ErrorActionPreference='SilentlyContinue'
 $bat=Get-CimInstance Win32_Battery | Select-Object -First 1
 $full=(Get-CimInstance -Namespace root\wmi -ClassName BatteryFullChargedCapacity | Select-Object -First 1).FullChargedCapacity
 $design=(Get-CimInstance -Namespace root\wmi -ClassName BatteryStaticData | Select-Object -First 1).DesignedCapacity
+if($bat){@{percent=[int]$bat.EstimatedChargeRemaining; charging=($bat.BatteryStatus -eq 2); full=$full; design=$design} | ConvertTo-Json -Compress}else{'{}'}
+''',
+  'health': r'''
+$ErrorActionPreference='SilentlyContinue'
+$os=Get-CimInstance Win32_OperatingSystem
 $cyc=(Get-CimInstance -Namespace root\wmi -ClassName BatteryCycleCount | Select-Object -First 1).CycleCount
 $tz=@(Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation | ForEach-Object { [double]$_.HighPrecisionTemperature/10 - 273.15 } | Where-Object { $_ -gt 0 -and $_ -lt 130 })
 $load=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
-$pd=@(Get-PhysicalDisk | ForEach-Object { $r=$_ | Get-StorageReliabilityCounter; @{name=$_.FriendlyName; status="$($_.HealthStatus)"; wear=$r.Wear; temp=$r.Temperature} })
 $up=[int]((Get-Date)-$os.LastBootUpTime).TotalMinutes
-$health=@{cpuTemp=if($tz.Count){($tz | Measure-Object -Maximum).Maximum}else{$null}; load=$load; ramFreeMb=[int64]($os.FreePhysicalMemory/1KB); uptimeMin=$up; cycles=$cyc; disks=$pd}
-$apps=@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -and -not $_.SystemComponent } | ForEach-Object { @{name=$_.DisplayName; version=$_.DisplayVersion} })
-@{os=$os.Caption; osVersion=$os.Version; maker=$cs.Manufacturer; model=$cs.Model; cpu=$cpu; ramMb=[int64]($cs.TotalPhysicalMemory/1MB); storage=$disks; battery=if($bat){@{percent=[int]$bat.EstimatedChargeRemaining; charging=($bat.BatteryStatus -eq 2); full=$full; design=$design}}else{$null}; health=$health; apps=$apps} | ConvertTo-Json -Depth 5 -Compress
-''';
+@{cpuTemp=if($tz.Count){($tz | Measure-Object -Maximum).Maximum}else{$null}; load=$load; ramFreeMb=[int64]($os.FreePhysicalMemory/1KB); uptimeMin=$up; cycles=$cyc} | ConvertTo-Json -Compress
+''',
+  'disks': r'''
+$ErrorActionPreference='SilentlyContinue'
+@(Get-PhysicalDisk | ForEach-Object { $r=$_ | Get-StorageReliabilityCounter; @{name=$_.FriendlyName; status="$($_.HealthStatus)"; wear=$r.Wear; temp=$r.Temperature} }) | ConvertTo-Json -Compress
+''',
+  'apps': r'''
+$ErrorActionPreference='SilentlyContinue'
+@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -and -not $_.SystemComponent } | ForEach-Object { @{name=$_.DisplayName; version=$_.DisplayVersion} }) | ConvertTo-Json -Compress
+''',
+};
 
-Future<_Base> _windows() async {
-  final b = _Base('windows');
-  // Build 6: sent encoded (a many-line -Command could be cut at the first
-  // line break) and given longer: the first run after boot is slow.
+/// How long each part may take (the first run after boot is slow).
+const winPartTimeout = <String, Duration>{
+  'system': Duration(seconds: 40),
+  'drives': Duration(seconds: 30),
+  'battery': Duration(seconds: 30),
+  'health': Duration(seconds: 40),
+  'disks': Duration(seconds: 45),
+  'apps': Duration(seconds: 45),
+};
+
+/// PowerShell's -EncodedCommand text for [script] (UTF-16LE, base64):
+/// a many-line -Command can be cut at its first line break.
+String encodePowerShell(String script) {
   final units = <int>[];
-  for (final c in _winScript.codeUnits) {
+  for (final c in script.codeUnits) {
     units
       ..add(c & 0xFF)
       ..add(c >> 8);
   }
+  return base64Encode(units);
+}
+
+Future<(Object?, String?)> _winPart(String name) async {
   final out = await _run('powershell', [
     '-NoProfile',
     '-NonInteractive',
     '-ExecutionPolicy',
     'Bypass',
     '-EncodedCommand',
-    base64Encode(units),
-  ], timeout: const Duration(seconds: 60));
-  if (out == null) return b;
+    encodePowerShell(winParts[name]!),
+  ], timeout: winPartTimeout[name]!);
+  if (out == null || out.isEmpty) return (null, '$name: no answer in time');
   try {
-    final j = (jsonDecode(out) as Map).cast<String, Object?>();
-    b.os = j['os'] as String?;
-    b.osVersion = j['osVersion'] as String?;
-    b.maker = j['maker'] as String?;
-    b.model = j['model'] as String?;
-    b.cpu = (j['cpu'] as String?)?.trim();
-    b.ramMb = (j['ramMb'] as num?)?.round();
-    final st = j['storage'];
-    b.storage = [
-      for (final d in st is List ? st : [st])
-        if (d is Map) StorageInfo.fromJson(d.cast()),
-    ];
-    if (j['battery'] case final Map bat) {
-      final full = (bat['full'] as num?)?.toDouble();
-      final design = (bat['design'] as num?)?.toDouble();
-      b.battery = BatteryInfo(
-        percent: (bat['percent'] as num?)?.round(),
-        charging: bat['charging'] as bool?,
-        healthPercent: full != null && design != null && design > 0
-            ? (full * 100 / design).round().clamp(0, 100)
-            : null,
-      );
+    return (jsonDecode(out), null);
+  } catch (_) {
+    return (null, '$name: unreadable answer');
+  }
+}
+
+/// [b] filled from each part's JSON ([parts]: name → decoded answer).
+/// Pure, so tests can check it.
+void applyWinParts(BaseInfo b, Map<String, Object?> parts) {
+  List<Object?> asList(Object? v) => v is List ? v : (v == null ? [] : [v]);
+  if (parts['system'] case final Map j) {
+    String? str(String k) {
+      final v = j[k];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
-    if (j['health'] case final Map h) b.health = parseWinHealth(h.cast());
-    final apps = j['apps'];
-    final names = <String>{};
-    b.apps = [
-      for (final a in apps is List ? apps : const [])
-        if (a is Map && a['name'] is String && names.add(a['name'] as String))
-          AppInfo(a['name'] as String, a['version'] as String?),
-    ];
-  } catch (_) {}
+
+    b.os = str('os');
+    b.osVersion = str('osVersion');
+    b.maker = str('maker');
+    b.model = str('model');
+    b.family = str('family');
+    b.cpu = str('cpu');
+    b.ramMb = (j['ramMb'] as num?)?.round();
+    b.gpu = str('gpu');
+    final w = (j['width'] as num?)?.round(), h = (j['height'] as num?)?.round();
+    final hz = (j['hz'] as num?)?.round();
+    if ((w ?? 0) > 0 || (hz ?? 0) > 0) {
+      b.display = DisplayInfo(width: w, height: h, refreshHz: hz);
+    }
+  }
+  b.storage = [
+    for (final d in asList(parts['drives']))
+      if (d is Map) StorageInfo.fromJson(d.cast()),
+  ];
+  if (parts['battery'] case final Map bat when bat.isNotEmpty) {
+    final full = (bat['full'] as num?)?.toDouble();
+    final design = (bat['design'] as num?)?.toDouble();
+    b.battery = BatteryInfo(
+      percent: (bat['percent'] as num?)?.round(),
+      charging: bat['charging'] as bool?,
+      healthPercent: full != null && design != null && design > 0
+          ? (full * 100 / design).round().clamp(0, 100)
+          : null,
+      // DesignedCapacity is in mWh.
+      designWh: design != null && design > 1000
+          ? (design / 1000).round()
+          : null,
+    );
+  }
+  final h = <String, Object?>{
+    if (parts['health'] case final Map m) ...m.cast<String, Object?>(),
+    'disks': asList(parts['disks']),
+  };
+  if (parts['health'] is Map || parts['disks'] != null) {
+    b.health = parseWinHealth(h);
+  }
+  final names = <String>{};
+  b.apps = [
+    for (final a in asList(parts['apps']))
+      if (a is Map && a['name'] is String && names.add(a['name'] as String))
+        AppInfo(a['name'] as String, a['version'] as String?),
+  ];
+}
+
+Future<BaseInfo> _windows() async {
+  final b = BaseInfo('windows');
+  final names = winParts.keys.toList();
+  final got = await Future.wait(names.map(_winPart));
+  final parts = <String, Object?>{};
+  for (final (i, r) in got.indexed) {
+    parts[names[i]] = r.$1;
+    if (r.$2 != null) b.problems.add(r.$2!);
+  }
+  try {
+    applyWinParts(b, parts);
+  } catch (e) {
+    b.problems.add('reading the answers: $e');
+  }
   return b;
 }
 

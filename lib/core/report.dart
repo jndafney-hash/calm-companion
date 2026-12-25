@@ -23,21 +23,51 @@ class StorageInfo {
 }
 
 class BatteryInfo {
-  const BatteryInfo({this.percent, this.charging, this.healthPercent});
+  const BatteryInfo({
+    this.percent,
+    this.charging,
+    this.healthPercent,
+    this.designWh,
+  });
   final int? percent;
   final bool? charging;
   final int? healthPercent;
+
+  /// Build 11: the battery's size when new, in watt-hours.
+  final int? designWh;
 
   Map<String, Object?> toJson() => {
     'percent': ?percent,
     'charging': ?charging,
     'healthPercent': ?healthPercent,
+    'designWh': ?designWh,
   };
 
   static BatteryInfo fromJson(Map<String, Object?> j) => BatteryInfo(
     percent: _int(j['percent']),
     charging: j['charging'] is bool ? j['charging'] as bool : null,
     healthPercent: _int(j['healthPercent']),
+    designWh: _int(j['designWh']),
+  );
+}
+
+/// Build 11: the main screen as Windows runs it.
+class DisplayInfo {
+  const DisplayInfo({this.width, this.height, this.refreshHz});
+  final int? width;
+  final int? height;
+  final int? refreshHz;
+
+  Map<String, Object?> toJson() => {
+    'width': ?width,
+    'height': ?height,
+    'refreshHz': ?refreshHz,
+  };
+
+  static DisplayInfo fromJson(Map<String, Object?> j) => DisplayInfo(
+    width: _int(j['width']),
+    height: _int(j['height']),
+    refreshHz: _int(j['refreshHz']),
   );
 }
 
@@ -198,6 +228,10 @@ class DeviceReport {
     this.osVersion,
     this.maker,
     this.model,
+    this.family,
+    this.gpu,
+    this.display,
+    this.problems = const [],
     this.cpu,
     this.ramMb,
     this.storage = const [],
@@ -218,6 +252,18 @@ class DeviceReport {
   final String? osVersion;
   final String? maker;
   final String? model;
+
+  /// Build 11: the maker's name for the model ("Legion Go 2 8AHP2"); the
+  /// `model` field is often only a type number ("83N0").
+  final String? family;
+
+  /// Build 11: the graphics chip ("AMD Radeon(TM) 890M").
+  final String? gpu;
+  final DisplayInfo? display;
+
+  /// Build 11: parts of the check that failed this time, so the phone can
+  /// say why something is missing ("disks: no answer in time").
+  final List<String> problems;
   final String? cpu;
   final int? ramMb;
   final List<StorageInfo> storage;
@@ -237,6 +283,10 @@ class DeviceReport {
     'osVersion': ?osVersion,
     'maker': ?maker,
     'model': ?model,
+    'family': ?family,
+    'gpu': ?gpu,
+    'display': ?display?.toJson(),
+    if (problems.isNotEmpty) 'problems': problems,
     'cpu': ?cpu,
     'ramMb': ?ramMb,
     'storage': [for (final s in storage) s.toJson()],
@@ -264,6 +314,16 @@ class DeviceReport {
       osVersion: j['osVersion'] as String?,
       maker: j['maker'] as String?,
       model: j['model'] as String?,
+      family: j['family'] as String?,
+      gpu: j['gpu'] as String?,
+      display: j['display'] is Map
+          ? DisplayInfo.fromJson((j['display'] as Map).cast())
+          : null,
+      problems: [
+        if (j['problems'] case final List l)
+          for (final p in l)
+            if (p is String) p,
+      ],
       cpu: j['cpu'] as String?,
       ramMb: _int(j['ramMb']),
       storage: [for (final s in list('storage')) StorageInfo.fromJson(s)],

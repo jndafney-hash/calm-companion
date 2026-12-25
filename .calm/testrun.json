@@ -1,6 +1,35 @@
 {
-  "rev": 7,
+  "rev": 8,
   "cases": [
+    {
+      "id": "cc-split-scan",
+      "build": 11,
+      "added": "2026-12-25",
+      "area": "Report",
+      "priority": 1,
+      "title": "Device specs arrive even if one part is slow",
+      "why": "The Legion Go 2 showed the old 2023 Legion Go specs because the whole system check timed out",
+      "steps": [
+        "Update cc on the Legion Go",
+        "Press Refresh",
+        "Look at the report card"
+      ],
+      "expect": "CPU, RAM, drives, battery and apps show; anything that couldn't be read is named in red under the chips"
+    },
+    {
+      "id": "cc-model-gpu-screen",
+      "build": 11,
+      "added": "2026-12-25",
+      "area": "Report",
+      "priority": 2,
+      "title": "cc sends model name, graphics, screen and battery size",
+      "why": "So Calm Tasks can fill in the device page without typing",
+      "steps": [
+        "Refresh in cc",
+        "In Calm Tasks press Check now on the device (Calm Tasks build 308 or later)"
+      ],
+      "expect": "Model (Legion Go 2), graphics chip, screen size and refresh rate, and battery Wh are filled in"
+    },
     {
       "id": "cc-device-health",
       "build": 7,

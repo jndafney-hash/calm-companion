@@ -425,6 +425,18 @@ class _ReportView extends StatelessWidget {
             Chip(label: Text('${r.apps.length} apps')),
           ],
         ),
+        // Build 11: say what couldn't be read this time.
+        if (r.problems.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Couldn’t read: ${r.problems.join(' · ')}',
+            key: const ValueKey('report-problems'),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 12.5,
+            ),
+          ),
+        ],
       ],
     );
   }
