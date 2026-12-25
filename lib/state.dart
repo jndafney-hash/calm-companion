@@ -1,8 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'dart:async';
 
 import 'collect/autostart.dart';
 import 'collect/collector.dart';
@@ -35,6 +35,17 @@ class CompanionState extends ChangeNotifier {
   File? _pending;
   int? pendingBuild;
   Timer? _autoTimer;
+  AppLifecycleListener? _life;
+  static const _channel = MethodChannel('cc/storage');
+
+  Future<Object?> _android(String method, [Map<String, Object?>? args]) async {
+    try {
+      return await _channel.invokeMethod<Object?>(method, args);
+    } catch (_) {
+      return null;
+    }
+  }
+
   late final CompanionServer server;
   String? address;
   DateTime? lastAsked;
@@ -73,6 +84,8 @@ class CompanionState extends ChangeNotifier {
       name: () => settings.name,
       kind: deviceKind,
       report: _collect,
+      setup: setup,
+      apps: allApps,
       onRequest: (_) {
         lastAsked = DateTime.now();
         notifyListeners();
@@ -87,6 +100,13 @@ class CompanionState extends ChangeNotifier {
     if (Platform.isWindows) {
       unawaited(Background.startWithWindows(settings.startWithWindows));
     }
+    // Build 15: Android keeps cc running with a quiet notification, and
+    // the "update ready" notification installs when tapped.
+    if (Platform.isAndroid) {
+      unawaited(_android('background', {'on': settings.runInBackground}));
+      _life = AppLifecycleListener(onResume: installIfTapped);
+      unawaited(installIfTapped());
+    }
     _autoTimer = Timer(const Duration(minutes: 2), () {
       autoUpdate();
       _autoTimer = Timer.periodic(
@@ -99,13 +119,72 @@ class CompanionState extends ChangeNotifier {
   @override
   void dispose() {
     _autoTimer?.cancel();
+    _life?.dispose();
     super.dispose();
   }
 
-  /// Systems where cc can replace itself without you (Android: build 15).
+  /// Systems where cc keeps itself up to date. Android (build 15) only
+  /// downloads: Android asks you to confirm the install (one tap on the
+  /// notification, then Install).
   bool get canSelfUpdate =>
       Platform.isWindows ||
+      Platform.isAndroid ||
       (Platform.isLinux && Platform.environment['APPIMAGE'] != null);
+
+  /// Build 15: the update notification was tapped: open the installer.
+  Future<void> installIfTapped() async {
+    if (await _android('takeOpenedForUpdate') != true) return;
+    final f = _pending;
+    if (f != null) await Updater.install(f);
+  }
+
+  /// Build 15: how cc is set up, for the phone's "is it all set" card.
+  Map<String, Object?> setup() => {
+    'build': appBuild,
+    'autoUpdate': settings.autoUpdate,
+    'background': Platform.isWindows
+        ? settings.startWithWindows
+        : Platform.isAndroid
+        ? settings.runInBackground
+        : null,
+    'romFolders': settings.romFolders.length,
+    'appFolders': settings.appFolders.length,
+    'updateReady': ?pendingBuild,
+    'canSelfUpdate': canSelfUpdate,
+  };
+
+  /// Build 15: every app on the device (Android: every launcher app, small
+  /// icons; elsewhere: everything the last check found).
+  Future<List<AppInfo>> allApps() async {
+    if (Platform.isAndroid) {
+      final r = await _android('apps', {
+        'pattern': '.',
+        'limit': 400,
+        'icon': 48,
+      });
+      return [
+        for (final a in r is List ? r : const [])
+          if (a is Map && a['name'] is String)
+            AppInfo(
+              a['name'] as String,
+              a['version'] as String?,
+              source: 'android',
+              path: a['package'] as String?,
+              icon: a['icon'] as String?,
+            ),
+      ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    }
+    final r = lastReport ?? await _collect();
+    return [...r.apps]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  Future<void> setRunInBackground(bool on) async {
+    settings.runInBackground = on;
+    await settings.save(file);
+    notifyListeners();
+    await _android('background', {'on': on});
+  }
 
   /// Once a day: look for a newer cc, download it, and install it when no
   /// game is running. cc restarts in the background by itself.
@@ -125,6 +204,10 @@ class CompanionState extends ChangeNotifier {
       _pending = f;
       pendingBuild = u.build;
       notifyListeners();
+    }
+    if (Platform.isAndroid) {
+      await _android('updateReady', {'build': pendingBuild});
+      return;
     }
     if (await Background.playing()) return; // try again in an hour
     await Updater.install(f, background: true);

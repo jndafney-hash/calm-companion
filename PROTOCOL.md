@@ -85,3 +85,17 @@ RetroArch folders and the folders added under "Emulator folders";
 Android lists launcher apps. Other installed programs come as before
 (name and version only). Games carry `path`: the library folder they're
 installed in, so the phone can tell which drive they're on.
+
+Build 15 (optional, protocol stays 1):
+
+- The report carries `companion`: how cc itself is set up, for the
+  phone's "all set?" card: `{"build": 15, "autoUpdate": true,
+  "background": true, "romFolders": 2, "appFolders": 0,
+  "canSelfUpdate": true, "updateReady": 16}` (`background` = Start with
+  Windows / Android's Keep running in the background; null elsewhere;
+  `updateReady` only when an update is downloaded and waiting).
+- `GET /v1/apps` (same Bearer token) → `{"apps": [AppInfo…]}`: every app
+  on the device, by name, for "+ App" on the phone. Android: every
+  launcher app with its package as `path` and a 48 px icon. Elsewhere:
+  everything the last check found (installed programs; gaming apps with
+  exe and icon). Only asked for when you open the picker.

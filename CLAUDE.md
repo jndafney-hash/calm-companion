@@ -170,3 +170,17 @@ title, why, steps[], expect}]}`. Plain American English, no secrets.
   builds (appBuild 0) never update.
 - Settings: `startWithWindows`, `autoUpdate` (both default on),
   `lastUpdateCheck`. Home: "In the background" card.
+
+## Build 15
+
+- Android background: one FlutterEngine (`CcEngine`, cached) runs cc;
+  `MainActivity` borrows it (`shouldDestroyEngineWithHost` false).
+  `CcService` (foreground, `specialUse`, IMPORTANCE_MIN notification, no
+  wake locks) keeps the process alive; `BootReceiver` (BOOT_COMPLETED,
+  MY_PACKAGE_REPLACED) restarts it if wanted (prefs `cc`/`background`).
+  The `cc/storage` channel lives in `CcChannel` (application context;
+  activity-only calls use `CcEngine.activity`).
+- Android updates download by themselves (`autoUpdate`); `updateReady`
+  turns the notification into "tap to install"; the tap sets
+  `openedForUpdate`, and `installIfTapped` opens the installer.
+- Report `companion` (setup) and `GET /v1/apps` (every app), see PROTOCOL.md.

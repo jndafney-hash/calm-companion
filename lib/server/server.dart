@@ -14,6 +14,8 @@ class CompanionServer {
     required this.kind,
     required this.report,
     this.onRequest,
+    this.setup,
+    this.apps,
   });
 
   /// Current token (changes when the user forgets phones).
@@ -23,6 +25,13 @@ class CompanionServer {
 
   /// Builds a fresh report for each authorized request.
   final Future<DeviceReport> Function() report;
+
+  /// Build 15: how cc itself is set up (build, updates, background, ROM
+  /// folders), sent with the report as `companion`.
+  final Map<String, Object?> Function()? setup;
+
+  /// Build 15: every app on the device, for "+ App" on the phone.
+  final Future<List<AppInfo>> Function()? apps;
 
   /// Called after each authorized report (for "last asked" in the UI).
   final void Function(String remote)? onRequest;
@@ -71,16 +80,23 @@ class CompanionServer {
             'kind': kind,
           }),
         );
-      } else if (req.uri.path == '/v1/report') {
+      } else if (req.uri.path == '/v1/report' || req.uri.path == '/v1/apps') {
         final auth = req.headers.value(HttpHeaders.authorizationHeader) ?? '';
         final given = auth.startsWith('Bearer ')
             ? auth.substring(7).trim()
             : '';
         if (!tokensMatch(given, token())) {
           res.statusCode = HttpStatus.unauthorized;
+        } else if (req.uri.path == '/v1/apps') {
+          final list = await (apps?.call() ?? Future.value(<AppInfo>[]));
+          res.write(
+            jsonEncode({
+              'apps': [for (final a in list) a.toJson()],
+            }),
+          );
         } else {
           final r = await report();
-          res.write(jsonEncode(r.toJson()));
+          res.write(jsonEncode({...r.toJson(), 'companion': ?setup?.call()}));
           onRequest?.call(req.connectionInfo?.remoteAddress.address ?? '');
         }
       } else {

@@ -18,6 +18,7 @@ class CompanionSettings {
     this.startWithWindows = true,
     this.autoUpdate = true,
     this.lastUpdateCheck,
+    this.runInBackground = true,
   }) : romFolders = romFolders ?? [],
        appFolders = appFolders ?? [],
        trusted = trusted ?? [];
@@ -40,6 +41,10 @@ class CompanionSettings {
   bool autoUpdate;
   DateTime? lastUpdateCheck;
 
+  /// Build 15: keep running in the background with a quiet notification
+  /// (Android).
+  bool runInBackground;
+
   Map<String, Object?> toJson() => {
     'deviceId': deviceId,
     'token': token,
@@ -49,6 +54,7 @@ class CompanionSettings {
     'trusted': [for (final t in trusted) t.toJson()],
     'startWithWindows': startWithWindows,
     'autoUpdate': autoUpdate,
+    'runInBackground': runInBackground,
     if (lastUpdateCheck != null)
       'lastUpdateCheck': lastUpdateCheck!.toUtc().toIso8601String(),
   };
@@ -85,6 +91,7 @@ class CompanionSettings {
           ],
           startWithWindows: j['startWithWindows'] != false,
           autoUpdate: j['autoUpdate'] != false,
+          runInBackground: j['runInBackground'] != false,
           lastUpdateCheck: j['lastUpdateCheck'] is String
               ? DateTime.tryParse(j['lastUpdateCheck'] as String)
               : null,

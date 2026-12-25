@@ -1,6 +1,77 @@
 {
-  "rev": 11,
+  "rev": 12,
   "cases": [
+    {
+      "id": "cc-android-background",
+      "build": 15,
+      "added": "2026-12-25",
+      "area": "Android",
+      "priority": 1,
+      "title": "Keeps running in the background",
+      "why": "Your phone can check the handheld without opening cc",
+      "steps": [
+        "Update cc on the Android handheld and open it once",
+        "Allow notifications if asked",
+        "Swipe cc away from recent apps",
+        "On your phone, tap Check now on the device page"
+      ],
+      "expect": "A quiet Calm Companion notification stays, and Check now still gets fresh details"
+    },
+    {
+      "id": "cc-android-reboot",
+      "build": 15,
+      "added": "2026-12-25",
+      "area": "Android",
+      "priority": 2,
+      "title": "Starts again after a restart",
+      "why": "No need to remember to open it",
+      "steps": [
+        "Restart the handheld and don't open cc",
+        "Wait a minute, then tap Check now on your phone"
+      ],
+      "expect": "The Calm Companion notification is back and the check works"
+    },
+    {
+      "id": "cc-android-update-tap",
+      "build": 15,
+      "added": "2026-12-25",
+      "area": "Updates",
+      "priority": 1,
+      "title": "Updates download by themselves",
+      "why": "Staying up to date takes one tap",
+      "steps": [
+        "Leave Update by itself on",
+        "When a newer cc is out, wait for the notification to say it's ready (within a day)",
+        "Tap the notification, then Install"
+      ],
+      "expect": "The installer opens right away; after installing, cc starts again in the background"
+    },
+    {
+      "id": "cc-android-bg-off",
+      "build": 15,
+      "added": "2026-12-25",
+      "area": "Android",
+      "priority": 3,
+      "title": "Background can be turned off",
+      "why": "Your choice",
+      "steps": [
+        "In cc, turn off Keep running in the background"
+      ],
+      "expect": "The notification goes away, and cc stops answering once it's closed"
+    },
+    {
+      "id": "cc-apps-list",
+      "build": 15,
+      "added": "2026-12-25",
+      "area": "Phone",
+      "priority": 2,
+      "title": "Sends its setup and every app",
+      "why": "Calm Tasks 323 shows setup status and lets you add any app to a card",
+      "steps": [
+        "After Calm Tasks 323, open the device page and tap + App on Emulators"
+      ],
+      "expect": "Every app on the device shows, with icons on Android"
+    },
     {
       "id": "cc-bg-tray",
       "build": 14,

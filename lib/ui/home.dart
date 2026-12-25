@@ -649,6 +649,18 @@ class _Background extends StatelessWidget {
             onChanged: state.setStartWithWindows,
           ),
         ],
+        if (Platform.isAndroid)
+          SwitchListTile(
+            key: const ValueKey('run-in-background'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Keep running in the background'),
+            subtitle: const Text(
+              'Your phone can check this device any time. Shows a quiet '
+              'notification; uses no extra battery while the device sleeps',
+            ),
+            value: s.runInBackground,
+            onChanged: state.setRunInBackground,
+          ),
         if (state.canSelfUpdate)
           SwitchListTile(
             key: const ValueKey('auto-update'),
@@ -656,8 +668,13 @@ class _Background extends StatelessWidget {
             title: const Text('Update by itself'),
             subtitle: Text(
               state.pendingBuild != null
-                  ? 'Build ${state.pendingBuild} is ready: it installs once '
-                        'you stop playing'
+                  ? Platform.isAndroid
+                        ? 'Build ${state.pendingBuild} is downloaded: tap the '
+                              'notification to install'
+                        : 'Build ${state.pendingBuild} is ready: it installs once '
+                              'you stop playing'
+                  : Platform.isAndroid
+                  ? 'Downloads once a day; Android asks you to tap Install · $checked'
                   : 'Once a day, never while a game is running · $checked',
             ),
             value: s.autoUpdate,
