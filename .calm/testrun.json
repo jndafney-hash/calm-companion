@@ -1,6 +1,35 @@
 {
-  "rev": 12,
+  "rev": 13,
   "cases": [
+    {
+      "id": "cc-print-model",
+      "build": 16,
+      "added": "2026-12-25",
+      "area": "3D printing",
+      "priority": 1,
+      "title": "A model from your phone opens in Bambu Studio",
+      "why": "Send prints to your P1S from Calm Tasks through the PC",
+      "steps": [
+        "Update cc on your PC to build 16",
+        "In Calm Tasks, open a print that has a model file",
+        "Tap 🖥️ Send to PC and pick this PC"
+      ],
+      "expect": "Bambu Studio opens on the PC with the model, ready to pick a printer and print. The file is in Documents › Calm Prints"
+    },
+    {
+      "id": "cc-print-link",
+      "build": 16,
+      "added": "2026-12-25",
+      "area": "3D printing",
+      "priority": 2,
+      "title": "A MakerWorld or Printables link opens on the PC",
+      "why": "Download a design there with your own sign-in",
+      "steps": [
+        "Open a print with a MakerWorld link in Calm Tasks",
+        "Tap 🖥️ Open on PC"
+      ],
+      "expect": "The design page opens in the PC's browser; Open in Bambu Studio there works. Other sites are refused"
+    },
     {
       "id": "cc-android-background",
       "build": 15,

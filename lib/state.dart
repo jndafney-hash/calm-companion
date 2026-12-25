@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'collect/print_tools.dart';
 import 'collect/autostart.dart';
 import 'collect/collector.dart';
 import 'collect/updater.dart';
@@ -86,6 +87,14 @@ class CompanionState extends ChangeNotifier {
       report: _collect,
       setup: setup,
       apps: allApps,
+      // Build 16: Calm Tasks' 3D printing page, on PCs only.
+      print: Platform.isWindows || Platform.isLinux
+          ? const PrintHandler(
+              info: PrintTools.info,
+              openModel: PrintTools.openModel,
+              openLink: PrintTools.openLink,
+            )
+          : null,
       onRequest: (_) {
         lastAsked = DateTime.now();
         notifyListeners();

@@ -99,3 +99,19 @@ Build 15 (optional, protocol stays 1):
   launcher app with its package as `path` and a 48 px icon. Elsewhere:
   everything the last check found (installed programs; gaming apps with
   exe and icon). Only asked for when you open the picker.
+
+Build 16 (optional, protocol stays 1): the 3D printing page's helper,
+on Windows and Linux PCs only (others answer 404). Same Bearer token.
+
+- `GET /v1/print` → `{"studio": true, "canOpenLinks": true}` (whether
+  Bambu Studio is installed).
+- `POST /v1/print/model?name=<file name>`, body = the file (STL, 3MF,
+  OBJ, STEP; ≤ 80 MB; its first bytes must match its kind) → saved in
+  Documents/Calm Prints and opened in Bambu Studio, where you pick the
+  printer and press Print. `{"ok": true}` or `{"ok": false, "message"}`.
+- `POST /v1/print/link`, body `{"url": "https://makerworld.com/…"}` →
+  opens it in the PC's browser. Only https MakerWorld / Printables
+  pages. `{"ok": true}`.
+
+cc never prints, slices or talks to a printer itself, and fetches
+nothing from the internet for these.

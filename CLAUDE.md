@@ -48,6 +48,14 @@ test/          core_test.dart + fixtures (Steam .vdf/.acf)
 - Steam games: libraryfolders.vdf + appmanifest_*.acf (StateFlags bit 4),
   Proton/runtimes skipped.
 
+- Build 16, print helper (`core/print_helper.dart`, `collect/print_tools.dart`,
+  `/v1/print*` in server.dart, PCs only): saves a model from the phone in
+  Documents/Calm Prints and opens it in Bambu Studio (Process.start with
+  args, no shell); opens https MakerWorld / Printables links in the
+  browser (`rundll32 url.dll,FileProtocolHandler` / `xdg-open`). Names
+  are cleaned (`modelFileName`), contents sniffed (`looksLikeModel`),
+  80 MB cap, link bodies ≤ 4 KB. Never prints or slices itself.
+
 ## Commands
 
 ```bash

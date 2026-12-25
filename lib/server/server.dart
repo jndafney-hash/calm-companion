@@ -3,8 +3,10 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../core/pairing.dart';
+import '../core/print_helper.dart';
 import '../core/report.dart';
 
 class CompanionServer {
@@ -16,7 +18,12 @@ class CompanionServer {
     this.onRequest,
     this.setup,
     this.apps,
+    this.print,
   });
+
+  /// Build 16: opens models in Bambu Studio and design links in the
+  /// browser (null on devices that can't).
+  final PrintHandler? print;
 
   /// Current token (changes when the user forgets phones).
   String Function() token;
@@ -69,7 +76,9 @@ class CompanionServer {
     final res = req.response;
     try {
       res.headers.contentType = ContentType.json;
-      if (req.method != 'GET') {
+      if (req.uri.path.startsWith('/v1/print')) {
+        await _print(req, res);
+      } else if (req.method != 'GET') {
         res.statusCode = HttpStatus.methodNotAllowed;
       } else if (req.uri.path == '/v1/hello') {
         res.write(
@@ -108,6 +117,106 @@ class CompanionServer {
       await res.close();
     }
   }
+
+  bool _authorized(HttpRequest req) {
+    final auth = req.headers.value(HttpHeaders.authorizationHeader) ?? '';
+    final given = auth.startsWith('Bearer ') ? auth.substring(7).trim() : '';
+    return tokensMatch(given, token());
+  }
+
+  /// Build 16: `GET /v1/print`, `POST /v1/print/model?name=`,
+  /// `POST /v1/print/link` (see PROTOCOL.md).
+  Future<void> _print(HttpRequest req, HttpResponse res) async {
+    final p = print;
+    if (!_authorized(req)) {
+      await req.drain<void>();
+      res.statusCode = HttpStatus.unauthorized;
+      return;
+    }
+    if (p == null) {
+      await req.drain<void>();
+      res.statusCode = HttpStatus.notFound;
+      return;
+    }
+    final path = req.uri.path;
+    if (req.method == 'GET' && path == '/v1/print') {
+      res.write(jsonEncode(p.info()));
+      return;
+    }
+    if (req.method != 'POST') {
+      await req.drain<void>();
+      res.statusCode = HttpStatus.methodNotAllowed;
+      return;
+    }
+    if (path == '/v1/print/model') {
+      final name = modelFileName(req.uri.queryParameters['name'] ?? '');
+      final len = req.contentLength;
+      if (name == null || len > maxModelBytes) {
+        await req.drain<void>();
+        res.statusCode = HttpStatus.badRequest;
+        res.write(jsonEncode({'error': 'Not a model file, or too big'}));
+        return;
+      }
+      final bytes = BytesBuilder(copy: false);
+      await for (final c in req) {
+        bytes.add(c);
+        if (bytes.length > maxModelBytes) {
+          res.statusCode = HttpStatus.requestEntityTooLarge;
+          return;
+        }
+      }
+      final all = bytes.takeBytes();
+      if (!looksLikeModel(name, all.take(84).toList())) {
+        res.statusCode = HttpStatus.badRequest;
+        res.write(jsonEncode({'error': 'That file isn’t a $name model'}));
+        return;
+      }
+      final err = await p.openModel(name, all);
+      res.write(jsonEncode({'ok': err == null, 'message': ?err}));
+      return;
+    }
+    if (path == '/v1/print/link') {
+      final raw = BytesBuilder(copy: false);
+      await for (final c in req) {
+        raw.add(c);
+        if (raw.length > 4096) {
+          res.statusCode = HttpStatus.requestEntityTooLarge;
+          return;
+        }
+      }
+      final body = utf8.decode(raw.takeBytes(), allowMalformed: true);
+      Object? j;
+      try {
+        j = jsonDecode(body);
+      } on Object {
+        j = null;
+      }
+      final url = j is Map && j['url'] is String
+          ? designUrl(j['url'] as String)
+          : null;
+      if (url == null) {
+        res.statusCode = HttpStatus.badRequest;
+        res.write(jsonEncode({'error': 'Only MakerWorld or Printables links'}));
+        return;
+      }
+      res.write(jsonEncode({'ok': await p.openLink(url)}));
+      return;
+    }
+    await req.drain<void>();
+    res.statusCode = HttpStatus.notFound;
+  }
+}
+
+/// What the print endpoints do (real: `collect/print_tools.dart`).
+class PrintHandler {
+  const PrintHandler({
+    required this.info,
+    required this.openModel,
+    required this.openLink,
+  });
+  final Map<String, Object?> Function() info;
+  final Future<String?> Function(String name, List<int> bytes) openModel;
+  final Future<bool> Function(Uri url) openLink;
 }
 
 /// The address phones on the same Wi-Fi can reach: a private IPv4,
