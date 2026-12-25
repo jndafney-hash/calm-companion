@@ -58,8 +58,12 @@ class Updater {
         'android' => 'CalmCompanion.apk',
         _ => 'CalmCompanion.AppImage',
       };
+      // Build 13: on Android the installer only takes files from the
+      // app's own cache folder, so save the update there.
       final dir = Directory(
-        '${Directory.systemTemp.path}${Platform.pathSeparator}cc_update',
+        Platform.isAndroid
+            ? (await _channel.invokeMethod<String>('updateDir'))!
+            : '${Directory.systemTemp.path}${Platform.pathSeparator}cc_update',
       )..createSync(recursive: true);
       final f = File('${dir.path}${Platform.pathSeparator}$name');
       await f.writeAsBytes(data, flush: true);
@@ -73,7 +77,12 @@ class Updater {
 
   static const _channel = MethodChannel('cc/storage');
 
-  /// Installs [f] and restarts cc. Returns a message when it can't.
+  /// Android said cc must be allowed to install apps first (its settings
+  /// page is open); [install] again once the person comes back.
+  static const needsAllow = 'allow';
+
+  /// Installs [f] and restarts cc. Returns a message when it can't
+  /// ([needsAllow] when Android must allow installs from cc first).
   static Future<String?> install(File f) async {
     if (Platform.isWindows) {
       // PowerShell single-quoted strings: a ' is written twice.
@@ -108,6 +117,7 @@ Start-Process -FilePath '$exe'
         await _channel.invokeMethod<void>('installApk', {'path': f.path});
         return null;
       } on PlatformException catch (e) {
+        if (e.code == 'allow') return needsAllow;
         return e.message ?? 'The installer didn\'t open';
       }
     }

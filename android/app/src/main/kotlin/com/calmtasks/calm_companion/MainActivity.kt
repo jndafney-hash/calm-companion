@@ -99,21 +99,43 @@ class MainActivity : FlutterActivity() {
                             runOnUiThread { result.success(out) }
                         }.start()
                     }
+                    // Build 13: the folder updates are saved in (the same one
+                    // installApk accepts; Dart's temp folder is a different one).
+                    "updateDir" -> {
+                        val d = File(cacheDir, "cc_update").apply { mkdirs() }
+                        result.success(d.path)
+                    }
                     "installApk" -> {
                         // Only our own update file in the app's cache.
                         val path = call.argument<String>("path") ?: ""
                         val dir = File(cacheDir, "cc_update").canonicalPath + File.separator
                         val apk = File(path)
-                        if (!apk.canonicalPath.startsWith(dir) || !apk.name.endsWith(".apk")) {
+                        if (!apk.canonicalPath.startsWith(dir) || !apk.name.endsWith(".apk") || !apk.isFile) {
                             result.error("bad", "Not an update file", null)
+                        } else if (android.os.Build.VERSION.SDK_INT >= 26 &&
+                            !packageManager.canRequestPackageInstalls()) {
+                            // Build 13: Android asks once to allow installs from cc.
+                            try {
+                                startActivity(
+                                    Intent(
+                                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        android.net.Uri.parse("package:$packageName")
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {}
+                            result.error("allow", "Allow installs from Calm Companion", null)
                         } else {
-                            val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
-                            startActivity(
-                                Intent(Intent.ACTION_VIEW)
-                                    .setDataAndType(uri, "application/vnd.android.package-archive")
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                            result.success(null)
+                            try {
+                                val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
+                                startActivity(
+                                    Intent(Intent.ACTION_VIEW)
+                                        .setDataAndType(uri, "application/vnd.android.package-archive")
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                                result.success(null)
+                            } catch (e: Exception) {
+                                result.error("open", e.message ?: "The installer didn't open", null)
+                            }
                         }
                     }
                     else -> result.notImplemented()

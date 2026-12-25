@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../collect/updater.dart';
@@ -16,7 +18,19 @@ class UpdateRow extends StatefulWidget {
   State<UpdateRow> createState() => _UpdateRowState();
 }
 
-class _UpdateRowState extends State<UpdateRow> {
+class _UpdateRowState extends State<UpdateRow> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   String _say = '';
   UpdateInfo? _offer;
   double? _progress;
@@ -60,13 +74,48 @@ class _UpdateRowState extends State<UpdateRow> {
       return;
     }
     setState(() => _say = 'Installing… cc restarts by itself');
+    await _install(f);
+  }
+
+  /// Build 13: an update waiting for Android's "Allow from this source".
+  File? _waiting;
+
+  Future<void> _install(File f) async {
     final err = await Updater.install(f);
-    if (mounted) {
+    if (!mounted) return;
+    if (err == Updater.needsAllow) {
+      _waiting = f;
       setState(() {
         _busy = false;
         _progress = null;
-        _say = err ?? 'Finish in Android\'s installer';
+        _say =
+            'Turn on "Allow from this source" for Calm Companion, then come '
+            'back: the update installs by itself.';
       });
+      return;
+    }
+    _waiting = null;
+    setState(() {
+      _busy = false;
+      _progress = null;
+      _say =
+          err ??
+          (Platform.isAndroid
+              ? 'Tap Update in Android\'s installer, then Open'
+              : 'Installing…');
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from Android's settings page: try the waiting update again.
+    final f = _waiting;
+    if (state == AppLifecycleState.resumed && f != null && !_busy) {
+      setState(() {
+        _busy = true;
+        _say = 'Installing…';
+      });
+      _install(f);
     }
   }
 

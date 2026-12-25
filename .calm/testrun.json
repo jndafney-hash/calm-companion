@@ -1,6 +1,22 @@
 {
-  "rev": 9,
+  "rev": 10,
   "cases": [
+    {
+      "id": "cc-android-update-installs",
+      "build": 13,
+      "added": "2026-12-25",
+      "area": "Updates",
+      "priority": 1,
+      "title": "Android update downloads and installs",
+      "why": "Pressing Update downloaded the new build but nothing happened",
+      "steps": [
+        "On build 12, update by hand once: install build 13 from the releases page (12 can't install it itself)",
+        "Later, when a newer build is out, press Check for updates, then Update",
+        "If Android asks, turn on Allow from this source and go back",
+        "Tap Update in Android's installer, then Open"
+      ],
+      "expect": "The installer opens right after the download; after allowing installs once it carries on by itself, and Open starts the new build"
+    },
     {
       "id": "cc-app-icons",
       "build": 12,
